@@ -222,7 +222,7 @@ export function entriesFor(exerciseId: string, sessions: Session[], opts: { forT
     if (s.id === opts.excludeId) continue;
     for (const entry of s.exercises) {
       if (entry.exerciseId !== exerciseId) continue;
-      if (opts.forTarget && offPlan(s, entry)) continue;
+      if (opts.forTarget && (s.notCounted || offPlan(s, entry))) continue;
       if (workingSets(entry.sets).length) out.push({ session: s, entry });
     }
   }
@@ -291,7 +291,7 @@ export function reviewExercise(curAll: SetLog[], prevAll: SetLog[] | undefined, 
 export interface ReviewRow { sessionId: string; slotId?: string; exerciseId: string; sets: SetLog[]; review: Review; next: Target }
 
 export function weeklyReview(sessions: Session[], week: number, equip: Equip, getEx: (id: string) => Exercise): ReviewRow[] {
-  const all = finished(sessions);
+  const all = finished(sessions).filter((s) => !s.notCounted);
   const rows: ReviewRow[] = [];
   for (const s of all.filter((x) => x.weekNumber === week)) {
     for (const se of s.exercises) {
@@ -319,7 +319,8 @@ export function sessionFlags(s: Session, getEx: (id: string) => Exercise): strin
   }
   const day = dayOfSession(s);
   const worked = s.exercises.filter((e) => workingSets(e.sets).length);
-  if (day && new Date(s.startedAt) >= PLAN_FROM) { // earlier sessions followed a different program
+  if (s.notCounted) out.push(`Not counted for targets: ${s.notCounted}`);
+  else if (day && new Date(s.startedAt) >= PLAN_FROM) { // earlier sessions followed a different program
     for (const slot of SLOTS.filter((x) => x.dayId === day)) {
       if (!worked.some((e) => slotUses(slot, e.exerciseId))) out.push(`Skipped: ${slot.label}`);
     }

@@ -65,6 +65,7 @@ export interface Session {
   startedAt: string; endedAt?: string;
   remark?: string;
   edited?: boolean; // a set was corrected in the app, so re-importing must not overwrite it
+  notCounted?: string; // why it doesn't set targets or get reviewed, such as another gym's machines
   source: 'app' | 'hevy_import' | 'seed';
   exercises: SessionExercise[];
 }

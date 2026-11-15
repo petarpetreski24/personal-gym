@@ -5,7 +5,7 @@ import { DEFAULT_BLOCK_START, DEFAULT_EQUIP } from './seed/program.ts';
 import { SEED_LEGACY, SEED_NOTES, SEED_REMARKS, SEED_SESSIONS } from './seed/week1.ts';
 import { normalizeSessions, planImport, type HevyResult, type ImportPlan } from './csv.ts';
 import { parseHevyText, pastedResult, replacedBy } from './hevyText.ts';
-import { NOTES, REVIEWS } from './seed/weeks/reviews.ts';
+import { NOTES, NOT_COUNTED, REVIEWS } from './seed/weeks/reviews.ts';
 import { mondayOf, parseDate, weekNumber } from './engine.ts';
 
 export interface LegacyRow { id: string; name: string; type: 'compound' | 'isolation' }
@@ -109,6 +109,11 @@ const WEEK_TEXTS = import.meta.glob<string>('./seed/weeks/*.txt', { eager: true,
  * so deleting or rewriting one here sticks. Days an import already covers are left alone.
  */
 async function addBundled() {
+  // marks apply on every start, so a session imported again from Hevy gets its mark back
+  for (const [id, why] of Object.entries(NOT_COUNTED)) {
+    const s = await db.sessions.get(id);
+    if (s && s.notCounted !== why) await db.sessions.put({ ...s, notCounted: why });
+  }
   const done = new Set(((await db.kv.get('bundled'))?.value as string[] | undefined) ?? []);
   const { blockStart } = await getSettings();
   const res = pastedResult(Object.values(WEEK_TEXTS).flatMap((t) => parseHevyText(t)), blockStart);
@@ -120,7 +125,7 @@ async function addBundled() {
     const day = (s: Session) => new Date(s.startedAt).toDateString();
     const have = new Set((await db.sessions.toArray()).map(day));
     await db.legacy.bulkPut(res.legacy);
-    await db.sessions.bulkPut(fresh.filter((s) => !have.has(day(s))));
+    await db.sessions.bulkPut(fresh.filter((s) => !have.has(day(s))).map((s) => (NOT_COUNTED[s.id] ? { ...s, notCounted: NOT_COUNTED[s.id] } : s)));
     for (const r of reviews) {
       const week = weekNumber(parseDate(r.from), blockStart);
       if (!(await db.weekRemarks.get(week))) await db.weekRemarks.put({ weekNumber: week, text: r.text });

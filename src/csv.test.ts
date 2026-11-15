@@ -108,18 +108,18 @@ describe('sessions matched to the program', () => {
   const getEx = (id: string) => LIB[id];
   const one = (title: string, name: string) => parseHevy(csv(row(title, 28, name, 'normal', 20, 15)), '2026-10-26').sessions[0];
   it('does not credit a slot with the same exercise done on another day', () => {
-    const lower = one('Lower', 'Triceps Pushdown');
+    const lower = one('Lower', 'Triceps Rope Pushdown');
     expect(onSlotDay(lower, SLOT_BY_ID['B5b'])).toBe(false);
-    expect(onSlotDay(one('Upper B', 'Triceps Pushdown'), SLOT_BY_ID['B5b'])).toBe(true);
-    expect(onSlotDay(one('Evening lift', 'Triceps Pushdown'), SLOT_BY_ID['B5b'])).toBe(true);
+    expect(onSlotDay(one('Upper B', 'Triceps Rope Pushdown'), SLOT_BY_ID['B5b'])).toBe(true);
+    expect(onSlotDay(one('Evening lift', 'Triceps Rope Pushdown'), SLOT_BY_ID['B5b'])).toBe(true);
   });
   it('flags extra exercises and skipped slots on imported sessions', () => {
-    const flags = sessionFlags({ ...one('Lower', 'Triceps Pushdown'), startedAt: new Date(2026, 10, 11, 18).toISOString() }, getEx);
+    const flags = sessionFlags({ ...one('Lower', 'Triceps Rope Pushdown'), startedAt: new Date(2026, 10, 11, 18).toISOString() }, getEx);
     expect(flags).toContain('Extra exercise: Triceps Pushdown (Rope)');
     expect(flags).toContain('Skipped: Hip hinge');
   });
   it('does not judge sessions from before this plan against it', () => {
-    expect(sessionFlags(one('Lower', 'Triceps Pushdown'), getEx).filter((f) => /Skipped|Extra/.test(f))).toEqual([]);
+    expect(sessionFlags(one('Lower', 'Triceps Rope Pushdown'), getEx).filter((f) => /Skipped|Extra/.test(f))).toEqual([]);
   });
   it('merges seated lateral raises into the one lateral raise, keeping the sets', () => {
     expect(parseHevy(csv(row('Upper A', 26, 'Seated Lateral Raise (Dumbbell)', 'normal', 5, 15)), '2026-10-26').sessions[0].exercises[0].exerciseId).toBe('db-lateral-raise');
@@ -130,8 +130,8 @@ describe('sessions matched to the program', () => {
   });
   it('uses the slot of the session\'s own day when an exercise is in several', () => {
     const se = { exerciseId: 'rope-pushdown', sets: [] };
-    expect(slotFor(se, getEx, one('Upper C', 'Triceps Pushdown')).sets).toBe(3);
-    expect(slotFor(se, getEx, one('Upper B', 'Triceps Pushdown')).sets).toBe(2);
+    expect(slotFor(se, getEx, one('Upper C', 'Triceps Rope Pushdown')).sets).toBe(3);
+    expect(slotFor(se, getEx, one('Upper B', 'Triceps Rope Pushdown')).sets).toBe(2);
   });
   it('reads assisted pull-ups the right way round: less assistance is progress', () => {
     const ex = LIB['assisted-pull-up'];

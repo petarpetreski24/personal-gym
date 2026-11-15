@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayOfSession, doseFor, navigableWeeks, reviewExercise, pickVariant, sessionName, stepLoad, targetFor, variantForWeek, weekNumber } from './engine.ts';
+import { dayOfSession, doseFor, navigableWeeks, reviewExercise, sessionFlags, weeklyReview, pickVariant, sessionName, stepLoad, targetFor, variantForWeek, weekNumber } from './engine.ts';
 import { LIB } from './seed/library.ts';
 import { DEFAULT_EQUIP, SLOT_BY_ID } from './seed/program.ts';
 import { SEED_SESSIONS } from './seed/week1.ts';
@@ -149,5 +149,15 @@ describe('capped load review', () => {
     const slot = SLOT_BY_ID['L2'];
     expect(reviewExercise([s(85, 10), s(85, 10), s(85, 10)], [s(75, 10), s(85, 12), s(95, 8)], LIB['leg-press-horizontal'], slot).status).toBe('On track');
     expect(reviewExercise([s(95, 8)], undefined, LIB['leg-press-horizontal'], slot).status).toBe('Over cap');
+  });
+});
+
+describe('sessions not counted', () => {
+  const other = { ...SEED_SESSIONS[0], id: 'other', startedAt: new Date(2026, 10, 9, 18).toISOString(), endedAt: new Date(2026, 10, 9, 19).toISOString(), weekNumber: 3, notCounted: 'another gym',
+    exercises: [{ exerciseId: 'lat-pulldown', sets: [{ index: 0, type: 'working' as const, weightKg: 70, reps: 12 }] }] };
+  it('stay out of targets and reviews but keep their flag', () => {
+    expect(targetFor(LIB['lat-pulldown'], SLOT_BY_ID['A2'], [...sessions, other], eq).weightKg).toBe(t('lat-pulldown', 'A2').weightKg);
+    expect(weeklyReview([...sessions, other], 3, eq, getEx)).toEqual([]);
+    expect(sessionFlags(other, getEx)).toContain('Not counted for targets: another gym');
   });
 });

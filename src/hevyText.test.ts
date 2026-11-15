@@ -157,7 +157,9 @@ describe('Hevy text', () => {
   });
   it('gives the same sets and warm-ups as week 1', () => {
     const { sessions } = pastedResult(parsed, '2026-10-26');
-    expect(sessions.map(plain)).toEqual(SEED_SESSIONS.map(plain));
+    // Hevy's plain "Triceps Pushdown" is now the V-bar; week 1's seed was written before that
+    const now = (s: Session) => plain(s).map(([id, sets]) => [id === 'rope-pushdown' ? 'v-bar-pushdown' : id, sets]);
+    expect(sessions.map(plain)).toEqual(SEED_SESSIONS.map(now));
     expect(parsed.map((w) => w.warmups)).toEqual([['Lat Pulldown (Cable) 32×10'], [], ['Incline Bench Press (Dumbbell) 12.5×10']]);
   });
   it('tells the program days and keeps unknown exercises', () => {
@@ -189,6 +191,18 @@ describe('week 2 text', () => {
   it('counts a lighter extra set on a compound as a warm-up, but not on an isolation', () => {
     expect(week2.map((w) => w.warmups)).toEqual([['Lat Pulldown (Cable) 25×12'], ['Leg Press Horizontal (Machine) 65×12'], ['Incline Bench Press (Dumbbell) 15×10']]);
     expect(ex(1, 'leg-press-calf-press').sets.map((s) => s.type)).toEqual(['working', 'working']);
+  });
+});
+
+describe('week 3 text', () => {
+  const week3 = parseHevyText(fs.readFileSync(new URL('./seed/weeks/2026-11-09.txt', import.meta.url), 'utf8'), NOW);
+  it('reads all three workouts and matches Hevy\'s volume', () => {
+    expect(week3.map((w) => w.start)).toEqual(['2026-11-09T17:40', '2026-11-11T17:59', '2026-11-13T18:15']);
+    expect(week3.flatMap((w) => w.warnings)).toEqual([]);
+    expect(week3.flatMap((w) => w.legacy)).toEqual([]);
+  });
+  it('reads plain "Triceps Pushdown" as the V-bar', () => {
+    expect(week3[2].exercises.map((e) => e.exerciseId)).toContain('v-bar-pushdown');
   });
 });
 

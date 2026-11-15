@@ -193,7 +193,7 @@ function ExerciseInfo({ slot, exerciseId, week }: { slot: Slot; exerciseId: stri
             <div>
               {prev ? <>{fmtDate(prev.session.startedAt)}, {sessionName(prev.session)} · {fmtSets(prev.entry.sets)} {review && <span className={`chip tiny ${review.tone}`}>{review.status}</span>}</> : <span className="muted">Not done yet</span>}
               {prev?.entry.note && <div className="muted small">{prev.entry.note}</div>}
-              {alsoDone && <div className="muted small">Also {fmtDate(alsoDone.session.startedAt)}, {sessionName(alsoDone.session)} (off plan, not counted) · {fmtSets(alsoDone.entry.sets)}</div>}
+              {alsoDone && <div className="muted small">Also {fmtDate(alsoDone.session.startedAt)}, {sessionName(alsoDone.session)} ({alsoDone.session.notCounted ?? 'off plan'}, not counted) · {fmtSets(alsoDone.entry.sets)}</div>}
             </div>
           </div>
         </>
