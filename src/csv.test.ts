@@ -95,12 +95,16 @@ describe('hevy import', () => {
     expect(sessions[0].exercises[0].exerciseId).toBe('cable-y-raise');
     expect(legacy).toEqual([]);
   });
+  const rows = parseHevy(csv(
+    row('Upper A', 26, 'Seated Cable Row - V Grip (Cable)', 'normal', 52, 8),
+    row('Upper B', 30, 'Seated Cable Row - V Grip (Cable)', 'normal', 60, 9),
+  ), '2026-10-26').sessions;
   it('ignores an exercise done on a day whose slots do not include it when setting targets', () => {
-    const { sessions } = parseHevy(csv(
-      row('Upper A', 26, 'Seated Cable Row - V Grip (Cable)', 'normal', 52, 8),
-      row('Upper B', 30, 'Seated Cable Row - V Grip (Cable)', 'normal', 60, 12),
-    ), '2026-10-26');
-    expect(targetFor(LIB['seated-cable-row-v'], SLOT_BY_ID['A3'], sessions, DEFAULT_EQUIP).weightKg).toBe(52);
+    const thisPlan = rows.map((s, i) => ({ ...s, startedAt: new Date(2026, 11, 7 + i * 4, 18).toISOString() }));
+    expect(targetFor(LIB['seated-cable-row-v'], SLOT_BY_ID['A3'], thisPlan, DEFAULT_EQUIP).weightKg).toBe(52);
+  });
+  it('counts sessions from before this plan whatever day they were on', () => {
+    expect(targetFor(LIB['seated-cable-row-v'], SLOT_BY_ID['A3'], rows, DEFAULT_EQUIP).weightKg).toBe(60);
   });
 });
 

@@ -216,6 +216,14 @@ export function onSlotDay(s: Session, slot: Slot) {
 export function offPlanEntries(s: Session) {
   return s.exercises.filter((e) => workingSets(e.sets).length && offPlan(s, e));
 }
+/**
+ * Whether a logged exercise can set its next target. Sessions before this plan followed other day layouts,
+ * so only their explicit extras are left out; from this plan on, work done on the wrong day is left out too.
+ */
+function countsForTarget(s: Session, entry: SessionExercise) {
+  if (s.notCounted || entry.extra) return false;
+  return new Date(s.startedAt) < PLAN_FROM || !offPlan(s, entry);
+}
 /** Done on a day whose slots don't include it (e.g. a cable row on Upper B). Unknown days count as on plan. */
 function offPlan(s: Session, entry: SessionExercise) {
   if (entry.extra) return true;
@@ -230,7 +238,7 @@ export function entriesFor(exerciseId: string, sessions: Session[], opts: { forT
     if (s.id === opts.excludeId) continue;
     for (const entry of s.exercises) {
       if (entry.exerciseId !== exerciseId) continue;
-      if (opts.forTarget && (s.notCounted || offPlan(s, entry))) continue;
+      if (opts.forTarget && !countsForTarget(s, entry)) continue;
       if (workingSets(entry.sets).length) out.push({ session: s, entry });
     }
   }
