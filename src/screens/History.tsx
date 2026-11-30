@@ -72,10 +72,12 @@ export default function History() {
       {inWeek.map((s) => (
         <details key={s.id} className="card">
           <summary><b>{sessionName(s)}</b> · {fmtDay(new Date(s.startedAt))} · {Math.round(sessionMinutes(s))} min{s.gym && ` · ${s.gym}`}</summary>
-          <div className="row small gyms">
-            <span className="muted">Gym</span>
-            {settings.gyms.map((g, i) => <button key={g} className={`gymbtn ${(s.gym ?? settings.gyms[0]) === g ? 'on' : ''}`} onClick={() => setGym(s, i)}>{g}</button>)}
-          </div>
+          {settings.gyms.length > 1 && (
+            <div className="row small gyms">
+              <span className="muted">Gym</span>
+              {settings.gyms.map((g, i) => <button key={g} className={`gymbtn ${(s.gym ?? settings.gyms[0]) === g ? 'on' : ''}`} onClick={() => setGym(s, i)}>{g}</button>)}
+            </div>
+          )}
           {s.edited && <p className="muted small">Edited here. Re-importing from Hevy won't overwrite this session.</p>}
           {s.remark && <p><em>{s.remark}</em></p>}
           {sessionFlags(s, getEx).map((f) => <div key={f} className="chip warn block">{f}</div>)}

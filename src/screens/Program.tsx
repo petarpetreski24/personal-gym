@@ -203,7 +203,8 @@ function ExerciseInfo({ slot, exerciseId, week }: { slot: Slot; exerciseId: stri
   const note = notes.find((n) => n.exerciseId === exerciseId)?.text;
   const hevy = ex.hevyNames[0];
   // machine and cable kilos don't carry between gyms: one suggestion per gym it was done at, main gym first
-  const gyms = perGym(ex) ? [...new Set(['', ...before.filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId)).map(gymOf)])] : [''];
+  // a gym removed in Settings drops out here, but its sessions stay apart from the main gym's
+  const gyms = perGym(ex) ? [...new Set(['', ...before.filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId)).map(gymOf).filter((g) => settings.gyms.includes(g))])] : [''];
   const gymName = (g: string) => g || settings.gyms[0];
 
   return (

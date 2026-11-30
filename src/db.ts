@@ -44,7 +44,7 @@ export function getEx(id: string): Exercise {
   };
 }
 
-export const DEFAULT_SETTINGS: Settings = { blockStart: DEFAULT_BLOCK_START, equip: DEFAULT_EQUIP, gyms: ['Main gym', 'Other gym'] };
+export const DEFAULT_SETTINGS: Settings = { blockStart: DEFAULT_BLOCK_START, equip: DEFAULT_EQUIP, gyms: ['Main gym'] };
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings');
   const v = (row?.value ?? {}) as Partial<Settings>;
@@ -142,6 +142,14 @@ async function addBundled() {
   });
 }
 
+/** The second gym was a default once; it goes unless it was renamed. Sessions keep their gym. */
+async function dropUnusedOtherGym() {
+  if (await db.kv.get('oneGym')) return;
+  const s = await getSettings();
+  if (s.gyms.join('|') === 'Main gym|Other gym') await saveSettings({ ...s, gyms: ['Main gym'] });
+  await db.kv.put({ key: 'oneGym', value: true });
+}
+
 export async function seedIfEmpty() {
   if (!(await db.kv.get('seeded'))) {
     await db.transaction('rw', db.tables, async () => {
@@ -153,6 +161,7 @@ export async function seedIfEmpty() {
   }
   await addWeek1();
   await addBundled();
+  await dropUnusedOtherGym();
   await normalizeData();
   setLegacy(await db.legacy.toArray());
 }

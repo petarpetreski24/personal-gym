@@ -192,7 +192,8 @@ describe('week 2 text', () => {
     expect(week2.flatMap((w) => w.legacy)).toEqual([]);
   });
   it('counts a lighter extra set on a compound as a warm-up, but not on an isolation', () => {
-    expect(week2.map((w) => w.warmups)).toEqual([['Lat Pulldown (Cable) 25×12'], ['Leg Press Horizontal (Machine) 65×12'], ['Incline Bench Press (Dumbbell) 15×10']]);
+    // the guess follows today's plan: incline press now has four sets, so 15 × 10 before three 20s is a working set
+    expect(week2.map((w) => w.warmups)).toEqual([['Lat Pulldown (Cable) 25×12'], ['Leg Press Horizontal (Machine) 65×12'], []]);
     expect(ex(1, 'leg-press-calf-press').sets.map((s) => s.type)).toEqual(['working', 'working']);
   });
 });

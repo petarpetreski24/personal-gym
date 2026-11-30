@@ -33,13 +33,14 @@ function r(id: string, dayId: Slot['dayId'], label: string, v: V, sets: number, 
  * - Triceps: dumbbell overhead extension every Monday; Friday alternates the extension machine and the rope.
  * - Biceps twice a week: EZ bar (heavier) on Monday, incline curl (long stretch) on Friday.
  * - Chest fly: pec deck only.
+ * - Lat pulldown and incline press get a 4th set, so back and chest reach about 10 hard sets a week without Upper C.
  * Alternates count for the slot when done instead, and each keeps its own progress.
  */
 const CABLE_CURL = { sets: 3, repMin: 10, repMax: 15 }; // constant tension suits higher reps than the free-weight curls
 
 export const SLOTS: Slot[] = [
   f('A1', 'upperA', 'Horizontal press', 'bench-press-barbell', 3, 6, 10, [8, 9]),
-  f('A2', 'upperA', 'Vertical pull', 'lat-pulldown', 3, 6, 10, [8, 9]),
+  f('A2', 'upperA', 'Vertical pull', 'lat-pulldown', 4, 6, 10, [8, 9]),
   f('A3', 'upperA', 'Seated row', 'seated-cable-row-v', 3, 6, 10, [8, 9], { alternates: ['seated-cable-row-wide', 'seated-row-machine'] }),
   f('A4a', 'upperA', 'Side delts', 'db-lateral-raise', 3, 12, 20, [9, 10], { superset: 'A4', alternates: ['machine-lateral-raise'] }),
   f('A4b', 'upperA', 'Triceps, overhead', 'two-hand-oh-db-ext', 3, 10, 15, [9, 10], { superset: 'A4', alternates: ['overhead-cable-triceps-ext'] }),
@@ -53,7 +54,7 @@ export const SLOTS: Slot[] = [
   f('L5b', 'lower', 'Rear delts', 'reverse-pec-deck', 3, 12, 20, [9, 10], { superset: 'L5', alternates: ['rope-face-pull'] }),
 
   f('B1', 'upperB', 'Vertical press', 'overhead-press-barbell', 3, 6, 10, [8, 9]),
-  f('B2', 'upperB', 'Incline press', 'incline-db-press', 3, 8, 12, [8, 9]),
+  f('B2', 'upperB', 'Incline press', 'incline-db-press', 4, 8, 12, [8, 9]),
   f('B3', 'upperB', 'Supported row', 'one-arm-db-row', 3, 8, 12, [8, 9]),
   f('B4', 'upperB', 'Chest fly', 'pec-deck', 3, 10, 15, [9, 10]),
   f('B5a', 'upperB', 'Biceps', 'incline-db-curl', 3, 8, 12, [9, 10], { superset: 'B5', alternates: ['cable-curl'], doses: { 'cable-curl': CABLE_CURL } }),

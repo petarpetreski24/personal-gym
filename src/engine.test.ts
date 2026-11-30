@@ -90,7 +90,7 @@ describe('week 2 targets from seed', () => {
     const x = t('bench-press-barbell', 'A1');
     expect(x.weightKg).toBe(52.5); expect(x.repGoals).toEqual([9, 9, 9]); expect(x.flags).toContain('pyramid');
   });
-  it('lat pulldown', () => { const x = t('lat-pulldown', 'A2'); expect([x.weightKg, x.repGoals]).toEqual([50, [9, 9, 9]]); });
+  it('lat pulldown', () => { const x = t('lat-pulldown', 'A2'); expect([x.weightKg, x.repGoals]).toEqual([50, [9, 9, 9, 9]]); });
   it('seated row ignores the extra session', () => { const x = t('seated-cable-row-v', 'A3'); expect([x.weightKg, x.repGoals]).toEqual([52, [9, 10, 10]]); });
   it('ohp', () => { const x = t('overhead-press-barbell', 'B1'); expect([x.weightKg, x.repGoals]).toEqual([30, [9, 9, 9]]); });
   it('incline db press keeps 20', () => { expect(t('incline-db-press', 'B2').weightKg).toBe(20); });
