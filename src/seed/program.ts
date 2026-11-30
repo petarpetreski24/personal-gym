@@ -8,7 +8,7 @@ export const DAYS: Day[] = [
 ];
 export const DAY_INFO: Record<string, { when: string; mins: number }> = {
   upperA: { when: 'Mon', mins: 60 },
-  lower: { when: 'Wed (Tue on 4-day weeks)', mins: 45 },
+  lower: { when: 'Wed (Tue on 4-day weeks)', mins: 65 },
   upperB: { when: 'Fri (Thu on 4-day weeks)', mins: 60 },
   upperC: { when: 'Sat (optional)', mins: 45 },
 };
@@ -26,8 +26,9 @@ function r(id: string, dayId: Slot['dayId'], label: string, v: V, sets: number, 
 }
 
 /*
- * From 30 Nov 2026. Upper body is the priority; lower body is kept at maintenance (two hard sets per exercise,
- * same loads), which leaves room for upper-body accessories on the lower day.
+ * From 30 Nov 2026, for muscle growth everywhere. Upper body trains twice a week; legs once, at three sets per
+ * exercise, with leg extensions added because leg press barely grows the rectus femoris. The lower day also
+ * carries side and rear delts, and the leg extension and curl are supersetted to keep it near an hour.
  * - Lat pulldown and seated rows: 6–10 reps; add weight once every set reaches 10.
  * - Side delts: dumbbells on Upper A, the machine on the lower day.
  * - Triceps: dumbbell overhead extension every Monday; Friday alternates the extension machine and the rope.
@@ -46,10 +47,11 @@ export const SLOTS: Slot[] = [
   f('A4b', 'upperA', 'Triceps, overhead', 'two-hand-oh-db-ext', 3, 10, 15, [9, 10], { superset: 'A4', alternates: ['overhead-cable-triceps-ext'] }),
   f('A5', 'upperA', 'Biceps', 'ez-bar-curl', 3, 8, 12, [9, 10], { alternates: ['cable-curl'], doses: { 'cable-curl': CABLE_CURL } }),
 
-  f('L1', 'lower', 'Hip hinge', 'rdl-barbell', 2, 6, 10, [7, 8], { lowerBody: true }),
-  f('L2', 'lower', 'Leg press', 'leg-press-horizontal', 2, 8, 10, [7, 8], { lowerBody: true }),
-  r('L3', 'lower', 'Hamstring curl', ['seated-leg-curl', 'nordic-curl'], 2, 8, 12, [8, 9], { lowerBody: true, doses: { 'nordic-curl': { sets: 2, repMin: 3, repMax: 6 } } }),
-  f('L4', 'lower', 'Calves', 'standing-calf-raise', 2, 10, 15, [9, 9], { lowerBody: true, alternates: ['leg-press-calf-press'] }),
+  f('L1', 'lower', 'Hip hinge', 'rdl-barbell', 3, 6, 10, [7, 8], { lowerBody: true }),
+  f('L2', 'lower', 'Leg press', 'leg-press-horizontal', 3, 8, 12, [8, 9], { lowerBody: true }),
+  r('L3', 'lower', 'Hamstring curl', ['seated-leg-curl', 'nordic-curl'], 3, 8, 12, [8, 9], { superset: 'L3', lowerBody: true, doses: { 'nordic-curl': { sets: 2, repMin: 3, repMax: 6 } } }),
+  f('L3b', 'lower', 'Quads (extension)', 'leg-extension', 3, 10, 15, [9, 10], { superset: 'L3', lowerBody: true }),
+  f('L4', 'lower', 'Calves', 'standing-calf-raise', 3, 10, 15, [9, 10], { lowerBody: true, alternates: ['leg-press-calf-press'] }),
   f('L5a', 'lower', 'Side delts (machine)', 'machine-lateral-raise', 3, 12, 20, [9, 10], { superset: 'L5', alternates: ['db-lateral-raise'] }),
   f('L5b', 'lower', 'Rear delts', 'reverse-pec-deck', 3, 12, 20, [9, 10], { superset: 'L5', alternates: ['rope-face-pull'] }),
 
@@ -77,9 +79,10 @@ export const MUSCLE_TARGETS: { muscle: Muscle; label: string; min: number; max?:
   { muscle: 'rear_delts', label: 'Rear delts', min: 4 },
   { muscle: 'triceps', label: 'Triceps', min: 10, max: 16 },
   { muscle: 'biceps', label: 'Biceps', min: 10, max: 16 },
-  { muscle: 'hamstrings', label: 'Hamstrings', min: 4, note: 'maintain' },
-  { muscle: 'quads', label: 'Quads', min: 2, note: 'maintain' },
-  { muscle: 'calves', label: 'Calves', min: 2, note: 'maintain' },
+  { muscle: 'quads', label: 'Quads', min: 6 },
+  { muscle: 'hamstrings', label: 'Hamstrings', min: 6 },
+  { muscle: 'glutes', label: 'Glutes', min: 4 },
+  { muscle: 'calves', label: 'Calves', min: 3 },
 ];
 
 export const DEFAULT_EQUIP = {

@@ -26,7 +26,7 @@ describe('rotation & weeks', () => {
     expect(pickVariant(slot, 2, { ...eq, found: ['nordic anchor'] }, getEx).exerciseId).toBe('nordic-curl');
     expect(pickVariant(slot, 3, { ...eq, found: ['nordic anchor'] }, getEx).exerciseId).toBe('seated-leg-curl');
     expect([doseFor(slot, 'nordic-curl').sets, doseFor(slot, 'nordic-curl').repMax]).toEqual([2, 6]);
-    expect(doseFor(slot, 'seated-leg-curl').sets).toBe(2);
+    expect(doseFor(slot, 'seated-leg-curl').sets).toBe(3);
   });
 });
 
@@ -42,9 +42,9 @@ describe('the plan from 30 Nov', () => {
     expect(ids).not.toContain('single-arm-cable-lateral');
     expect(ids).not.toContain('seated-cable-fly');
   });
-  it('gives pulldowns and seated rows 6–10 reps, and lower-body lifts two sets', () => {
+  it('gives pulldowns and seated rows 6–10 reps, and lower-body lifts three sets', () => {
     expect(['A2', 'A3'].map((s) => [SLOT_BY_ID[s].repMin, SLOT_BY_ID[s].repMax])).toEqual([[6, 10], [6, 10]]);
-    expect(SLOTS.filter((s) => s.lowerBody).map((s) => s.sets)).toEqual([2, 2, 2, 2]);
+    expect(SLOTS.filter((s) => s.lowerBody).map((s) => s.sets)).toEqual([3, 3, 3, 3, 3]);
   });
 });
 
@@ -94,7 +94,7 @@ describe('week 2 targets from seed', () => {
   it('seated row ignores the extra session', () => { const x = t('seated-cable-row-v', 'A3'); expect([x.weightKg, x.repGoals]).toEqual([52, [9, 10, 10]]); });
   it('ohp', () => { const x = t('overhead-press-barbell', 'B1'); expect([x.weightKg, x.repGoals]).toEqual([30, [9, 9, 9]]); });
   it('incline db press keeps 20', () => { expect(t('incline-db-press', 'B2').weightKg).toBe(20); });
-  it('rdl', () => { const x = t('rdl-barbell', 'L1'); expect([x.weightKg, x.repGoals]).toEqual([53, [9, 9]]); });
+  it('rdl', () => { const x = t('rdl-barbell', 'L1'); expect([x.weightKg, x.repGoals]).toEqual([53, [9, 9, 9]]); });
   it('a capped load stays at the cap and flags going over it', () => {
     const x = targetFor(LIB['leg-press-horizontal'], { ...SLOT_BY_ID['L2'], lockedLoadKg: 85 }, sessions, eq);
     expect(x.weightKg).toBe(85); expect(x.flags).toContain('overCap');

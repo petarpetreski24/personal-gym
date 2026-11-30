@@ -33,17 +33,17 @@ describe('hevy import', () => {
     const { sessions, legacy } = parseHevy(csv(
       row('Upper A', 26, 'Bench Press (Barbell)', 'warmup', 30, 10),
       row('Upper A', 26, 'Bench Press (Barbell)', 'normal', 50, 8),
-      row('Upper A', 26, 'Leg Extension (Machine)', 'dropset', 35, 8),
+      row('Upper A', 26, 'Back Extension (Weighted Hyperextension)', 'dropset', 35, 8),
       row('Lower', 28, 'Leg Press Horizontal (Machine)', 'failure', 85, 10),
     ), '2026-10-26');
     expect(sessions.map((s) => s.title)).toEqual(['Upper A', 'Lower']);
     expect(sessions[0].weekNumber).toBe(1);
     expect(sessions[0].exercises[0].exerciseId).toBe('bench-press-barbell');
     expect(sessions[0].exercises[0].sets.map((s) => s.type)).toEqual(['warmup', 'working']);
-    expect(sessions[0].exercises[1].exerciseId).toBe('legacy-leg-extension-machine');
+    expect(sessions[0].exercises[1].exerciseId).toBe('legacy-back-extension-weighted-hyperextension');
     expect(sessions[0].exercises[1].sets[0].type).toBe('drop');
     expect(sessions[1].exercises[0].sets[0].type).toBe('failure');
-    expect(legacy.map((l) => l.name)).toEqual(['Leg Extension (Machine)']);
+    expect(legacy.map((l) => l.name)).toEqual(['Back Extension (Weighted Hyperextension)']);
   });
   it('gives a repeated export the same session ids, so re-import can skip them', () => {
     const text = csv(row('Upper A', 26, 'Bench Press (Barbell)', 'normal', 50, 8));

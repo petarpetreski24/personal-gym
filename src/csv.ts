@@ -67,6 +67,7 @@ const MERGED: Record<string, string> = {
   'legacy-butterfly-pec-deck': 'pec-deck',
   'legacy-bicep-curl-cable': 'cable-curl',
   'legacy-incline-bench-press-barbell': 'incline-barbell-press',
+  'legacy-leg-extension-machine': 'leg-extension',
 };
 /**
  * Brings saved sessions to the current shape; safe to run on every start and after a restore.
