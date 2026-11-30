@@ -3,9 +3,9 @@ import { useData } from '../store.tsx';
 import { getEx } from '../db.ts';
 import { DAYS, DAY_INFO, PLAN_FROM, SLOTS } from '../seed/program.ts';
 import { fmtDate, fmtDay, fmtNum, fmtSets, mmss } from '../util.ts';
-import { dayOfSession, doseFor, entriesFor, finished, navigableWeeks, offPlanEntries, onSlotDay, reviewExercise, sessionName, targetFor, variantForWeek, weekNumber, weekRange, workingSets } from '../engine.ts';
+import { atGym, dayOfSession, doseFor, entriesFor, finished, navigableWeeks, offPlanEntries, onSlotDay, gymOf, perGym, reviewExercise, sessionName, targetFor, variantForWeek, weekNumber, weekRange, workingSets } from '../engine.ts';
 import { LETTERS, plannedVariant, rotatingSlots } from '../rotation.ts';
-import type { Slot } from '../types.ts';
+import type { Exercise, Session, Slot } from '../types.ts';
 
 const CALENDAR_WEEKS = 8;
 
@@ -28,13 +28,20 @@ export default function Program() {
 
   /* what was actually logged, by week */
   const histWeeks = [...new Set(logged.map((s) => s.weekNumber))].sort((a, b) => b - a);
+  const loggedIds = (w: number, slot: Slot) =>
+    new Set(logged.filter((s) => s.weekNumber === w && onSlotDay(s, slot)).flatMap((s) => s.exercises.filter((e) => workingSets(e.sets).length).map((e) => e.exerciseId)));
   const doneVariant = (w: number, slot: Slot) => {
-    const ids = new Set(logged.filter((s) => s.weekNumber === w && onSlotDay(s, slot)).flatMap((s) => s.exercises.filter((e) => workingSets(e.sets).length).map((e) => e.exerciseId)));
+    const ids = loggedIds(w, slot);
     return LETTERS.filter((l) => ids.has(slot.variants![l]));
   };
   /** A slot's exercises in the shown week: what was logged, else the plan. Days trained on the old rotation show only what was logged. */
   const exercisesFor = (slot: Slot) => {
-    if (slot.exerciseId) return [slot.exerciseId];
+    if (slot.exerciseId) {
+      // an alternate done instead takes the slot's place for that week
+      const ids = week <= cur ? loggedIds(week, slot) : new Set<string>();
+      const did = [slot.exerciseId, ...(slot.alternates ?? [])].filter((id) => ids.has(id));
+      return did.length ? did : [slot.exerciseId];
+    }
     const did = week <= cur ? doneVariant(week, slot) : [];
     if (did.length) return did.map((l) => slot.variants![l]);
     const oldDay = inWeek.some((s) => dayOfSession(s) === slot.dayId && new Date(s.startedAt) < PLAN_FROM);
@@ -91,7 +98,7 @@ export default function Program() {
           return (
             <details key={w} className="cal">
               <summary>{weekLabel(w)} · {fmtDay(r.start)} – {fmtDay(r.end)} <span className="chip tiny">{variantForWeek(w)}</span></summary>
-              {DAYS.map((d) => (
+              {DAYS.filter((d) => rotatingSlots().some((s) => s.dayId === d.id)).map((d) => (
                 <div key={d.id} className="calday">
                   <div className="small">{d.name}</div>
                   {rotatingSlots().filter((s) => s.dayId === d.id).map((s) => (
@@ -157,21 +164,47 @@ function ExerciseRow({ slot, exerciseId, week }: { slot: Slot; exerciseId: strin
   );
 }
 
+/** Suggested and previous for an exercise, from the sessions given (one gym's, for machines and cables). */
+function Progress({ ex, slot, sessions, gym }: { ex: Exercise; slot: Slot; sessions: Session[]; gym?: string }) {
+  const { settings } = useData();
+  const t = targetFor(ex, slot, sessions, settings.equip);
+  // Previous shows the sessions the suggestion is built from; off-plan work appears on its own line
+  const [prev, older] = entriesFor(ex.id, sessions, { forTarget: true });
+  const latest = entriesFor(ex.id, sessions)[0];
+  const alsoDone = latest && latest.session.id !== prev?.session.id ? latest : undefined;
+  const review = prev && reviewExercise(prev.entry.sets, older?.entry.sets, ex, slot);
+  const load = !t.weightKg && t.weightKg !== null ? 'BW' : `${fmtNum(t.weightKg)} kg`;
+  return (
+    <>
+      {gym && <div className="small gymhead">At {gym}</div>}
+      <div className="kv">
+        <span className="muted">Suggested</span>
+        <div>{t.weightKg != null ? <><b>{load} × {t.repGoals.join('/')}</b><div className="muted small">{t.reason}</div></> : t.reason}</div>
+      </div>
+      <div className="kv">
+        <span className="muted">Previous</span>
+        <div>
+          {prev ? <>{fmtDate(prev.session.startedAt)}, {sessionName(prev.session)} · {fmtSets(prev.entry.sets)} {review && <span className={`chip tiny ${review.tone}`}>{review.status}</span>}</> : <span className="muted">Not done yet</span>}
+          {prev?.entry.note && <div className="muted small">{prev.entry.note}</div>}
+          {alsoDone && <div className="muted small">Also {fmtDate(alsoDone.session.startedAt)}, {sessionName(alsoDone.session)} ({alsoDone.session.notCounted ?? 'off plan'}, not counted) · {fmtSets(alsoDone.entry.sets)}</div>}
+        </div>
+      </div>
+    </>
+  );
+}
+
 function ExerciseInfo({ slot, exerciseId, week }: { slot: Slot; exerciseId: string; week: number }) {
   const { sessions, settings, notes } = useData();
   const ex = getEx(exerciseId);
   const past = week < weekNumber(new Date(), settings.blockStart);
   const before = sessions.filter((s) => s.weekNumber < week);
-  const t = targetFor(ex, slot, before, settings.equip);
-  // Previous shows the sessions the suggestion is built from; off-plan work appears on its own line
-  const [prev, older] = entriesFor(exerciseId, before, { forTarget: true });
   const latest = entriesFor(exerciseId, before)[0];
-  const alsoDone = latest && latest.session.id !== prev?.session.id ? latest : undefined;
   const thisWeek = entriesFor(exerciseId, sessions.filter((s) => s.weekNumber === week && onSlotDay(s, slot)))[0];
-  const review = prev && reviewExercise(prev.entry.sets, older?.entry.sets, ex, slot);
   const note = notes.find((n) => n.exerciseId === exerciseId)?.text;
-  const load = !t.weightKg && t.weightKg !== null ? 'BW' : `${fmtNum(t.weightKg)} kg`;
   const hevy = ex.hevyNames[0];
+  // machine and cable kilos don't carry between gyms: one suggestion per gym it was done at, main gym first
+  const gyms = perGym(ex) ? [...new Set(['', ...before.filter((s) => s.exercises.some((e) => e.exerciseId === exerciseId)).map(gymOf)])] : [''];
+  const gymName = (g: string) => g || settings.gyms[0];
 
   return (
     <div className="einfo">
@@ -182,22 +215,9 @@ function ExerciseInfo({ slot, exerciseId, week }: { slot: Slot; exerciseId: stri
         {slot.sets} sets × {slot.repMin}–{slot.repMax} · RPE {slot.rpeTarget[0]}–{slot.rpeTarget[1]} · rest {mmss(restSeconds(slot, exerciseId))}{slot.superset && ' after both'}
         {ex.perSide && ' · per side'}{ex.id === 'assisted-pull-up' && ' · weight = assistance'}
       </div>
-      {(!past || latest) && (
-        <>
-          <div className="kv">
-            <span className="muted">Suggested</span>
-            <div>{t.weightKg != null ? <><b>{load} × {t.repGoals.join('/')}</b><div className="muted small">{t.reason}</div></> : t.reason}</div>
-          </div>
-          <div className="kv">
-            <span className="muted">Previous</span>
-            <div>
-              {prev ? <>{fmtDate(prev.session.startedAt)}, {sessionName(prev.session)} · {fmtSets(prev.entry.sets)} {review && <span className={`chip tiny ${review.tone}`}>{review.status}</span>}</> : <span className="muted">Not done yet</span>}
-              {prev?.entry.note && <div className="muted small">{prev.entry.note}</div>}
-              {alsoDone && <div className="muted small">Also {fmtDate(alsoDone.session.startedAt)}, {sessionName(alsoDone.session)} ({alsoDone.session.notCounted ?? 'off plan'}, not counted) · {fmtSets(alsoDone.entry.sets)}</div>}
-            </div>
-          </div>
-        </>
-      )}
+      {(!past || latest) && gyms.map((g) => (
+        <Progress key={g} ex={ex} slot={slot} sessions={atGym(ex, before, g)} gym={gyms.length > 1 ? gymName(g) : undefined} />
+      ))}
       {(thisWeek || past) && <div className="kv"><span className="muted">Logged</span><div>{thisWeek ? `${fmtDate(thisWeek.session.startedAt)} · ${fmtSets(thisWeek.entry.sets)}` : <span className="muted">Not logged</span>}</div></div>}
       {note && <div className="kv"><span className="muted">My note</span><div>{note}</div></div>}
       <details className="how">

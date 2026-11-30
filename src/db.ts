@@ -5,7 +5,7 @@ import { DEFAULT_BLOCK_START, DEFAULT_EQUIP } from './seed/program.ts';
 import { SEED_LEGACY, SEED_NOTES, SEED_REMARKS, SEED_SESSIONS } from './seed/week1.ts';
 import { normalizeSessions, planImport, type HevyResult, type ImportPlan } from './csv.ts';
 import { parseHevyText, pastedResult, replacedBy } from './hevyText.ts';
-import { NOTES, NOT_COUNTED, REVIEWS } from './seed/weeks/reviews.ts';
+import { GYMS, NOTES, NOT_COUNTED, REVIEWS } from './seed/weeks/reviews.ts';
 import { mondayOf, parseDate, weekNumber } from './engine.ts';
 
 export interface LegacyRow { id: string; name: string; type: 'compound' | 'isolation' }
@@ -44,11 +44,11 @@ export function getEx(id: string): Exercise {
   };
 }
 
-export const DEFAULT_SETTINGS: Settings = { blockStart: DEFAULT_BLOCK_START, equip: DEFAULT_EQUIP };
+export const DEFAULT_SETTINGS: Settings = { blockStart: DEFAULT_BLOCK_START, equip: DEFAULT_EQUIP, gyms: ['Main gym', 'Other gym'] };
 export async function getSettings(): Promise<Settings> {
   const row = await db.kv.get('settings');
   const v = (row?.value ?? {}) as Partial<Settings>;
-  return { blockStart: v.blockStart ?? DEFAULT_SETTINGS.blockStart, equip: { ...DEFAULT_EQUIP, ...v.equip } };
+  return { blockStart: v.blockStart ?? DEFAULT_SETTINGS.blockStart, equip: { ...DEFAULT_EQUIP, ...v.equip }, gyms: v.gyms?.length ? v.gyms : DEFAULT_SETTINGS.gyms };
 }
 export const saveSettings = (s: Settings) => db.kv.put({ key: 'settings', value: s });
 
@@ -116,11 +116,13 @@ async function addBundled() {
   }
   const done = new Set(((await db.kv.get('bundled'))?.value as string[] | undefined) ?? []);
   const { blockStart } = await getSettings();
-  const res = pastedResult(Object.values(WEEK_TEXTS).flatMap((t) => parseHevyText(t)), blockStart);
+  // *.summary.txt files are typed from a written summary whose sets are all working sets, so no warm-up guessing
+  const res = pastedResult(Object.entries(WEEK_TEXTS).flatMap(([path, t]) => parseHevyText(t, undefined, undefined, { guessWarmups: !path.includes('.summary.') })), blockStart);
   const fresh = res.sessions.filter((s) => !done.has(s.id));
   const reviews = REVIEWS.filter((r) => !done.has(`review:${r.from}`));
   const notes = NOTES.filter((n) => !done.has(`note:${n.key}`));
-  if (!fresh.length && !reviews.length && !notes.length) return;
+  const gyms = Object.entries(GYMS).filter(([id]) => !done.has(`gym:${id}`));
+  if (!fresh.length && !reviews.length && !notes.length && !gyms.length) return;
   await db.transaction('rw', [db.sessions, db.legacy, db.weekRemarks, db.exerciseNotes, db.kv], async () => {
     const day = (s: Session) => new Date(s.startedAt).toDateString();
     const have = new Set((await db.sessions.toArray()).map(day));
@@ -131,7 +133,12 @@ async function addBundled() {
       if (!(await db.weekRemarks.get(week))) await db.weekRemarks.put({ weekNumber: week, text: r.text });
     }
     for (const n of notes) if (!(await db.exerciseNotes.get(n.exerciseId))) await db.exerciseNotes.put({ exerciseId: n.exerciseId, text: n.text });
-    await db.kv.put({ key: 'bundled', value: [...done, ...fresh.map((s) => s.id), ...reviews.map((r) => `review:${r.from}`), ...notes.map((n) => `note:${n.key}`)] });
+    // a gym set once, so a different choice made later in History sticks
+    for (const [id, gym] of gyms) {
+      const s = await db.sessions.get(id);
+      if (s && !s.gym) await db.sessions.put({ ...s, gym });
+    }
+    await db.kv.put({ key: 'bundled', value: [...done, ...fresh.map((s) => s.id), ...reviews.map((r) => `review:${r.from}`), ...notes.map((n) => `note:${n.key}`), ...gyms.map(([id]) => `gym:${id}`)] });
   });
 }
 

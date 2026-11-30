@@ -44,6 +44,11 @@ export const e1rm = (w: number, reps: number) => w * (1 + reps / 30);
 export const workingSets = (s: SetLog[]) => s.filter((x) => x.type !== 'warmup' && x.reps != null && x.reps > 0);
 const wt = (s: SetLog) => s.weightKg ?? 0;
 export const inverted = (ex: Exercise) => ex.id === 'assisted-pull-up'; // weight = assistance, lower is harder
+/** Machine and cable kilos differ between gyms, so those exercises only compare sessions from the same gym. */
+export const perGym = (ex: Exercise) => ex.loadType === 'machine' || ex.loadType === 'cable';
+export const gymOf = (s: Session) => s.gym ?? ''; // '' is the main gym
+/** The sessions an exercise's progress at one gym is judged on. */
+export const atGym = (ex: Exercise, sessions: Session[], gym: string) => (perGym(ex) ? sessions.filter((s) => gymOf(s) === gym) : sessions);
 
 function stepOf(ex: Exercise, eq: Equip) {
   return ex.loadType === 'cable' ? eq.cableStep : eq.barStep;
@@ -152,6 +157,8 @@ export function nextTarget({ ex, slot, history, equip }: TargetInput): Target {
   }
 
   const g = goalsFor(base);
+  // no set was at this load: every load was below the range, so it was stepped down
+  if (!atBase.length) return { weightKg: base, repGoals: g, flags, reason: `Below ${repMin} reps last time → ${base} kg` };
   return { weightKg: base, repGoals: g, flags, reason: `Last: ${atBase.map((s) => s.reps).join(', ')} at ${base} kg → add a rep per set` };
 }
 
@@ -198,7 +205,8 @@ export function sessionName(s: Session) {
   const day = dayOfSession(s);
   return DAYS.find((d) => d.id === day)?.name ?? s.title.replace(/[\p{Extended_Pictographic}️‍]/gu, '').trim();
 }
-const slotUses = (slot: Slot, exerciseId: string) => slot.exerciseId === exerciseId || Object.values(slot.variants ?? {}).includes(exerciseId);
+const slotUses = (slot: Slot, exerciseId: string) =>
+  slot.exerciseId === exerciseId || !!slot.alternates?.includes(exerciseId) || Object.values(slot.variants ?? {}).includes(exerciseId);
 /** A session that can hold this slot's work: the slot's own day, or a day that can't be told. */
 export function onSlotDay(s: Session, slot: Slot) {
   const day = dayOfSession(s);
@@ -235,7 +243,7 @@ export function targetFor(ex: Exercise, slot: TargetInput['slot'], sessions: Ses
 }
 
 /** Slot-like settings for any exercise (used for review/targets outside an active session). */
-export function slotFor(se: SessionExercise, getEx: (id: string) => Exercise, session?: Session): Pick<Slot, 'sets' | 'repMin' | 'repMax' | 'lockedLoadKg' | 'lowerBody'> {
+export function slotFor(se: SessionExercise, getEx: (id: string) => Exercise, session?: Session): Pick<Slot, 'sets' | 'repMin' | 'repMax' | 'lockedLoadKg' | 'lowerBody'> & { id?: string } {
   const byId = se.slotId ? SLOTS.find((s) => s.id === se.slotId) : undefined;
   // an exercise can sit in several slots with different set counts, so prefer the session's own day
   const uses = SLOTS.filter((s) => slotUses(s, se.exerciseId));
@@ -297,10 +305,10 @@ export function weeklyReview(sessions: Session[], week: number, equip: Equip, ge
     for (const se of s.exercises) {
       if (!workingSets(se.sets).length) continue;
       const ex = getEx(se.exerciseId);
-      const prior = all.filter((p) => p.startedAt < s.startedAt);
-      const prev = entriesFor(ex.id, prior)[0]?.entry.sets;
+      const same = atGym(ex, all, gymOf(s));
+      const prev = entriesFor(ex.id, same.filter((p) => p.startedAt < s.startedAt))[0]?.entry.sets;
       const slot = slotFor(se, getEx, s);
-      const hist = entriesFor(ex.id, all.filter((p) => p.startedAt <= s.startedAt), { forTarget: true }).map((e) => e.entry.sets);
+      const hist = entriesFor(ex.id, same.filter((p) => p.startedAt <= s.startedAt), { forTarget: true }).map((e) => e.entry.sets);
       rows.push({
         sessionId: s.id, slotId: se.slotId, exerciseId: ex.id, sets: se.sets,
         review: reviewExercise(se.sets, prev, ex, slot),

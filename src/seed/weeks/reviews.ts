@@ -3,6 +3,11 @@ export const NOT_COUNTED: Record<string, string> = {
   'hevy:2026-11-09T17:40': 'another gym, crowded',
 };
 
+/** Sessions at a gym other than the main one, by id. Set once, so a later change in History sticks. */
+export const GYMS: Record<string, string> = {
+  'hevy:2026-11-22T18:00': 'Other gym',
+};
+
 /** Exercise notes shipped with the app. Each becomes the exercise's note once, if it has none. */
 export const NOTES: { key: string; exerciseId: string; text: string }[] = [{
   key: 'left-elbow-2026-11',
@@ -12,10 +17,31 @@ export const NOTES: { key: string; exerciseId: string; text: string }[] = [{
   key: 'left-elbow-skull-2026-11',
   exerciseId: 'ez-skull-crusher-behind-head',
   text: 'First time, and it loads the elbow. Start with the empty EZ bar or 5 kg on it, lower slowly behind the head, pain-free reps only. If the left elbow hurts, do rope pushdowns that day instead.',
+}, {
+  key: 'two-hand-oh-2026-12',
+  exerciseId: 'two-hand-oh-db-ext',
+  text: 'New from 30 Nov. Two hands on one dumbbell, seated with back support. The single-arm version hurt the left elbow on 2 Nov, so start light (about 10–12.5 kg), lower slowly and keep every rep pain-free. If the elbow hurts, use the cable overhead extension that day.',
 }];
 
 /** Week reviews shipped with the app, keyed by the week's Monday. Each becomes that week's remark if it has none. */
 export const REVIEWS: { from: string; text: string }[] = [{
+  from: '2026-11-23',
+  text: `Short week: two sessions (lower 27 min, upper 29 min). Leg press up to 103 × 10, leg curl 49 × 10/10, calf machine 30 × 15. Incline DB best 22.5 × 8, OHP 35 × 6/6/4, DB row 15 × 10, cable curl and rope pushdown 22.5 × 15.
+
+Watch:
+- No Upper A this week, so chest, back and biceps got few hard sets (chest 3, back 1, biceps 2.5).
+- Lateral raise machine: 46 kg reached only 10 reps. Start from 41 kg × 12.
+- 28 Nov: the sets listed add up to 2,425 kg against Hevy's 2,575 kg, so a set may be missing (perhaps a second DB row set). The 22.5 × 8 incline set comes from the best-weight record.`,
+}, {
+  from: '2026-11-16',
+  text: `Two gyms this week. Bench 52.5 × 10/10 (up from 9/8/8), then 55 × 8 on Sunday. RDL 55 × 9 on every set. Incline DB 20 × 11/10/11, DB row 12.5 × 12, OHP up to 35 × 6, lateral raise 5 kg × 17 then 6 kg × 12. Sunday 22 Nov was at the other gym; its machine and cable weights are tracked separately.
+
+Watch:
+- Most lifts were ramped up across sets (bench, rows, pulldown, pec deck, pushdown, calves, leg press). After warm-ups, use one working weight for every set so progress compares.
+- Seated leg curl dropped to 45 kg × 12/10/9 from 50 × 11.
+- Reverse fly machine at 18 kg stopped at 10 reps, below its 12–20 range; use about 15 kg.
+- The sets listed for 16, 20 and 22 Nov add up to less than Hevy's totals (5,179 vs 5,789; 2,550 vs 3,481; 4,698 vs 5,138 kg), so some sets may be missing.`,
+}, {
   from: '2026-11-09',
   text: `Strong week. OHP 30 × 10 on every set, so it moves up to 32.5 kg. Incline DB 20 × 10/9/10. RDL up to 55 kg × 8. Leg curl 50 × 11 on every set. Cable lateral raise and face pull hit 20 reps, so both go up a step. DB row 12.5 × 8/8/10. First tries: V-bar pushdown 22.5 × 15, EZ curl 19 × 10.
 

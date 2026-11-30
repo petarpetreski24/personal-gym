@@ -157,15 +157,18 @@ describe('Hevy text', () => {
   });
   it('gives the same sets and warm-ups as week 1', () => {
     const { sessions } = pastedResult(parsed, '2026-10-26');
-    // Hevy's plain "Triceps Pushdown" is now the V-bar; week 1's seed was written before that
-    const now = (s: Session) => plain(s).map(([id, sets]) => [id === 'rope-pushdown' ? 'v-bar-pushdown' : id, sets]);
-    expect(sessions.map(plain)).toEqual(SEED_SESSIONS.map(now));
-    expect(parsed.map((w) => w.warmups)).toEqual([['Lat Pulldown (Cable) 32×10'], [], ['Incline Bench Press (Dumbbell) 12.5×10']]);
+    // week 1's seed was written before Hevy's plain "Triceps Pushdown" became the V-bar and the pec deck joined the library
+    const renamed: Record<string, string> = { 'rope-pushdown': 'v-bar-pushdown', 'legacy-butterfly-pec-deck': 'pec-deck' };
+    const now = (s: Session) => plain(s).map(([id, sets]) => [renamed[id as string] ?? id, sets]);
+    // set types aside: the warm-up guess follows today's plan, which has two leg press sets, so 75 × 10 of three is a warm-up
+    const loads = (rows: unknown[]) => JSON.stringify(rows).replace(/"(warmup|working)",/g, '');
+    expect(loads(sessions.map(plain))).toBe(loads(SEED_SESSIONS.map(now)));
+    expect(parsed.map((w) => w.warmups)).toEqual([['Lat Pulldown (Cable) 32×10'], ['Leg Press Horizontal (Machine) 75×10'], ['Incline Bench Press (Dumbbell) 12.5×10']]);
   });
-  it('tells the program days and keeps unknown exercises', () => {
+  it('tells the program days and maps every exercise, the pec deck included', () => {
     const res = pastedResult(parsed.map((w) => ({ ...w, start: w.start || '2026-10-26T15:00' })), '2026-10-26');
     expect(res.sessions.map(dayOfSession)).toEqual(['upperA', 'lower', 'upperB']);
-    expect(res.legacy.map((l) => l.name)).toEqual(['Butterfly (Pec Deck)']);
+    expect(res.legacy).toEqual([]);
     expect(res.sessions[1].id).toBe('hevy:2026-10-28T19:12');
   });
   it('warns about what it could not read, and finds nothing in other text', () => {

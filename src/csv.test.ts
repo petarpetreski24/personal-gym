@@ -33,17 +33,17 @@ describe('hevy import', () => {
     const { sessions, legacy } = parseHevy(csv(
       row('Upper A', 26, 'Bench Press (Barbell)', 'warmup', 30, 10),
       row('Upper A', 26, 'Bench Press (Barbell)', 'normal', 50, 8),
-      row('Upper A', 26, 'Butterfly (Pec Deck)', 'dropset', 35, 8),
+      row('Upper A', 26, 'Leg Extension (Machine)', 'dropset', 35, 8),
       row('Lower', 28, 'Leg Press Horizontal (Machine)', 'failure', 85, 10),
     ), '2026-10-26');
     expect(sessions.map((s) => s.title)).toEqual(['Upper A', 'Lower']);
     expect(sessions[0].weekNumber).toBe(1);
     expect(sessions[0].exercises[0].exerciseId).toBe('bench-press-barbell');
     expect(sessions[0].exercises[0].sets.map((s) => s.type)).toEqual(['warmup', 'working']);
-    expect(sessions[0].exercises[1].exerciseId).toBe('legacy-butterfly-pec-deck');
+    expect(sessions[0].exercises[1].exerciseId).toBe('legacy-leg-extension-machine');
     expect(sessions[0].exercises[1].sets[0].type).toBe('drop');
     expect(sessions[1].exercises[0].sets[0].type).toBe('failure');
-    expect(legacy.map((l) => l.name)).toEqual(['Butterfly (Pec Deck)']);
+    expect(legacy.map((l) => l.name)).toEqual(['Leg Extension (Machine)']);
   });
   it('gives a repeated export the same session ids, so re-import can skip them', () => {
     const text = csv(row('Upper A', 26, 'Bench Press (Barbell)', 'normal', 50, 8));
@@ -114,7 +114,7 @@ describe('sessions matched to the program', () => {
     expect(onSlotDay(one('Evening lift', 'Triceps Rope Pushdown'), SLOT_BY_ID['B5b'])).toBe(true);
   });
   it('flags extra exercises and skipped slots on imported sessions', () => {
-    const flags = sessionFlags({ ...one('Lower', 'Triceps Rope Pushdown'), startedAt: new Date(2026, 10, 11, 18).toISOString() }, getEx);
+    const flags = sessionFlags({ ...one('Lower', 'Triceps Rope Pushdown'), startedAt: new Date(2026, 11, 2, 18).toISOString() }, getEx);
     expect(flags).toContain('Extra exercise: Triceps Pushdown (Rope)');
     expect(flags).toContain('Skipped: Hip hinge');
   });
@@ -130,8 +130,8 @@ describe('sessions matched to the program', () => {
   });
   it('uses the slot of the session\'s own day when an exercise is in several', () => {
     const se = { exerciseId: 'rope-pushdown', sets: [] };
-    expect(slotFor(se, getEx, one('Upper C', 'Triceps Rope Pushdown')).sets).toBe(3);
-    expect(slotFor(se, getEx, one('Upper B', 'Triceps Rope Pushdown')).sets).toBe(2);
+    expect(slotFor(se, getEx, one('Upper C', 'Triceps Rope Pushdown')).id).toBe('C4b');
+    expect(slotFor(se, getEx, one('Upper B', 'Triceps Rope Pushdown')).id).toBe('B5b');
   });
   it('reads assisted pull-ups the right way round: less assistance is progress', () => {
     const ex = LIB['assisted-pull-up'];

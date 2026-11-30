@@ -52,7 +52,7 @@ function readSet(line: string): Pick<SetLog, 'weightKg' | 'reps'> | null {
  * when it's well below it, or when there are more sets than the plan has (65 + 3 × 85 on a 3-set slot).
  */
 const WARMUP_BELOW = 0.7;
-const plannedSets = (id: string) => Math.max(0, ...SLOTS.filter((s) => s.exerciseId === id || Object.values(s.variants ?? {}).includes(id)).map((s) => s.sets)) || 3;
+const plannedSets = (id: string) => Math.max(0, ...SLOTS.filter((s) => s.exerciseId === id || s.alternates?.includes(id) || Object.values(s.variants ?? {}).includes(id)).map((s) => s.sets)) || 3;
 function markWarmups(sets: SetLog[], planned: number) {
   const top = Math.max(0, ...sets.map((s) => s.weightKg ?? 0));
   const extra = sets.length - planned;
@@ -72,7 +72,7 @@ const numeric = (line: string) => /^[+-]?\d/.test(line);
  * "Volume", total, "Records", counts, then for each exercise: name, [note,] "SETS", a column heading,
  * sets. Badges such as "Best Volume" sit between sets.
  */
-export function parseHevyText(text: string, now = new Date(), known?: Exercise[]): PastedWorkout[] {
+export function parseHevyText(text: string, now = new Date(), known?: Exercise[], { guessWarmups = true } = {}): PastedWorkout[] {
   const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   const anchors = lines.flatMap((l, i) => (i > 0 && isWord(l, 'duration') ? [i] : []));
   return anchors.map((at, a) => {
@@ -112,7 +112,7 @@ export function parseHevyText(text: string, now = new Date(), known?: Exercise[]
     const warmups: string[] = [];
     for (const e of exercises) {
       const type = (known ?? LIBRARY).find((k) => k.id === e.exerciseId)?.type ?? legacy.get(e.exerciseId)?.type;
-      if (type === 'compound') markWarmups(e.sets, plannedSets(e.exerciseId));
+      if (guessWarmups && type === 'compound') markWarmups(e.sets, plannedSets(e.exerciseId));
       for (const s of e.sets) if (s.type === 'warmup') warmups.push(`${names.get(e.exerciseId)} ${fmtNum(s.weightKg ?? 0)}×${s.reps}`);
     }
     const volumeAt = lines.slice(at, end).findIndex((l) => isWord(l, 'volume'));

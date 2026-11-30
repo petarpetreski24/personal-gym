@@ -35,6 +35,7 @@ export interface Slot {
   kind: 'fixed' | 'rotating';
   exerciseId?: string;
   variants?: { A: string; B: string };
+  alternates?: string[]; // also count for the slot when done instead, such as another gym's row machine
   doses?: Record<string, Pick<Slot, 'sets' | 'repMin' | 'repMax'>>; // an exercise that needs a different dose from the slot's
   lockedLoadKg?: number;
   lowerBody?: boolean;
@@ -65,7 +66,8 @@ export interface Session {
   startedAt: string; endedAt?: string;
   remark?: string;
   edited?: boolean; // a set was corrected in the app, so re-importing must not overwrite it
-  notCounted?: string; // why it doesn't set targets or get reviewed, such as another gym's machines
+  notCounted?: string; // why it doesn't set targets or get reviewed
+  gym?: string; // another gym's name; unset means the main gym. Machine and cable weights only compare within a gym
   source: 'app' | 'hevy_import' | 'seed';
   exercises: SessionExercise[];
 }
@@ -80,7 +82,7 @@ export interface Equip {
   unavailable: string[];
   found: string[];
 }
-export interface Settings { blockStart: string; equip: Equip; }
+export interface Settings { blockStart: string; equip: Equip; gyms: string[]; } // gyms[0] is the main gym
 
 export interface Target {
   weightKg: number | null;

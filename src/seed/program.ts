@@ -7,14 +7,14 @@ export const DAYS: Day[] = [
   { id: 'upperC', name: 'Upper C', order: 4, optional: true },
 ];
 export const DAY_INFO: Record<string, { when: string; mins: number }> = {
-  upperA: { when: 'Mon', mins: 50 },
-  lower: { when: 'Wed (Tue on 4-day weeks)', mins: 55 },
-  upperB: { when: 'Fri (Thu on 4-day weeks)', mins: 55 },
+  upperA: { when: 'Mon', mins: 60 },
+  lower: { when: 'Wed (Tue on 4-day weeks)', mins: 45 },
+  upperB: { when: 'Fri (Thu on 4-day weeks)', mins: 60 },
   upperC: { when: 'Sat (optional)', mins: 45 },
 };
 
-/** Sessions before this date followed the old three-way rotation, so they aren't judged against this plan. */
-export const PLAN_FROM = new Date(2026, 10, 5);
+/** Sessions before this date followed an earlier version of the plan, so they aren't judged against this one. */
+export const PLAN_FROM = new Date(2026, 10, 30);
 
 type V = [string, string];
 let n = 0;
@@ -26,52 +26,58 @@ function r(id: string, dayId: Slot['dayId'], label: string, v: V, sets: number, 
 }
 
 /*
- * Variants are paired across the whole week, so week A and week B each read as one plan:
- * A: heavier arms (EZ bar + V-bar), flat DB fly, overhead triceps.
- * B: lighter arms (incline curl + rope), cable fly, skull crusher as the week's one heavy triceps lift.
- * The flat fly and incline curl both stretch the front of the shoulder, so they never share a session.
- * Upper C takes the arm exercise Upper B didn't use that week.
+ * From 30 Nov 2026. Upper body is the priority; lower body is kept at maintenance (two hard sets per exercise,
+ * same loads), which leaves room for upper-body accessories on the lower day.
+ * - Lat pulldown and seated rows: 6–10 reps; add weight once every set reaches 10.
+ * - Side delts: dumbbells on Upper A, the machine on the lower day.
+ * - Triceps: dumbbell overhead extension every Monday; Friday alternates the extension machine and the rope.
+ * - Biceps twice a week: EZ bar (heavier) on Monday, incline curl (long stretch) on Friday.
+ * - Chest fly: pec deck only.
+ * Alternates count for the slot when done instead, and each keeps its own progress.
  */
+const CABLE_CURL = { sets: 3, repMin: 10, repMax: 15 }; // constant tension suits higher reps than the free-weight curls
+
 export const SLOTS: Slot[] = [
   f('A1', 'upperA', 'Horizontal press', 'bench-press-barbell', 3, 6, 10, [8, 9]),
-  f('A2', 'upperA', 'Vertical pull', 'lat-pulldown', 3, 8, 12, [8, 9]),
-  f('A3', 'upperA', 'Row', 'seated-cable-row-v', 3, 8, 12, [8, 9]),
-  f('A4a', 'upperA', 'Side delts', 'db-lateral-raise', 3, 12, 20, [9, 10], { superset: 'A4' }),
-  r('A4b', 'upperA', 'Triceps, overhead', ['overhead-cable-triceps-ext', 'ez-skull-crusher-behind-head'], 3, 10, 15, [9, 10], { superset: 'A4' }),
+  f('A2', 'upperA', 'Vertical pull', 'lat-pulldown', 3, 6, 10, [8, 9]),
+  f('A3', 'upperA', 'Seated row', 'seated-cable-row-v', 3, 6, 10, [8, 9], { alternates: ['seated-cable-row-wide', 'seated-row-machine'] }),
+  f('A4a', 'upperA', 'Side delts', 'db-lateral-raise', 3, 12, 20, [9, 10], { superset: 'A4', alternates: ['machine-lateral-raise'] }),
+  f('A4b', 'upperA', 'Triceps, overhead', 'two-hand-oh-db-ext', 3, 10, 15, [9, 10], { superset: 'A4', alternates: ['overhead-cable-triceps-ext'] }),
+  f('A5', 'upperA', 'Biceps', 'ez-bar-curl', 3, 8, 12, [9, 10], { alternates: ['cable-curl'], doses: { 'cable-curl': CABLE_CURL } }),
 
-  f('L1', 'lower', 'Hip hinge', 'rdl-barbell', 3, 6, 10, [7, 8], { lowerBody: true }),
-  f('L2', 'lower', 'Leg press', 'leg-press-horizontal', 3, 8, 10, [7, 8], { lowerBody: true, lockedLoadKg: 85 }),
-  r('L3', 'lower', 'Hamstring curl', ['seated-leg-curl', 'nordic-curl'], 3, 8, 12, [8, 9], { lowerBody: true, doses: { 'nordic-curl': { sets: 2, repMin: 3, repMax: 6 } } }),
-  r('L4a', 'lower', 'Calves', ['standing-calf-raise', 'leg-press-calf-press'], 2, 10, 15, [9, 9], { lowerBody: true }),
-  f('L5a', 'lower', 'Side delts (cable)', 'single-arm-cable-lateral', 2, 12, 20, [9, 10], { superset: 'L5' }),
-  r('L5b', 'lower', 'Rear delts', ['rope-face-pull', 'reverse-pec-deck'], 2, 12, 20, [9, 10], { superset: 'L5' }),
+  f('L1', 'lower', 'Hip hinge', 'rdl-barbell', 2, 6, 10, [7, 8], { lowerBody: true }),
+  f('L2', 'lower', 'Leg press', 'leg-press-horizontal', 2, 8, 10, [7, 8], { lowerBody: true }),
+  r('L3', 'lower', 'Hamstring curl', ['seated-leg-curl', 'nordic-curl'], 2, 8, 12, [8, 9], { lowerBody: true, doses: { 'nordic-curl': { sets: 2, repMin: 3, repMax: 6 } } }),
+  f('L4', 'lower', 'Calves', 'standing-calf-raise', 2, 10, 15, [9, 9], { lowerBody: true, alternates: ['leg-press-calf-press'] }),
+  f('L5a', 'lower', 'Side delts (machine)', 'machine-lateral-raise', 3, 12, 20, [9, 10], { superset: 'L5', alternates: ['db-lateral-raise'] }),
+  f('L5b', 'lower', 'Rear delts', 'reverse-pec-deck', 3, 12, 20, [9, 10], { superset: 'L5', alternates: ['rope-face-pull'] }),
 
   f('B1', 'upperB', 'Vertical press', 'overhead-press-barbell', 3, 6, 10, [8, 9]),
   f('B2', 'upperB', 'Incline press', 'incline-db-press', 3, 8, 12, [8, 9]),
   f('B3', 'upperB', 'Supported row', 'one-arm-db-row', 3, 8, 12, [8, 9]),
-  r('B4', 'upperB', 'Chest fly', ['flat-db-fly', 'seated-cable-fly'], 3, 10, 15, [9, 10]),
-  r('B5a', 'upperB', 'Biceps', ['ez-bar-curl', 'incline-db-curl'], 3, 8, 12, [9, 10], { superset: 'B5' }),
-  r('B5b', 'upperB', 'Triceps, pushdown', ['v-bar-pushdown', 'rope-pushdown'], 2, 10, 15, [9, 10], { superset: 'B5' }),
+  f('B4', 'upperB', 'Chest fly', 'pec-deck', 3, 10, 15, [9, 10]),
+  f('B5a', 'upperB', 'Biceps', 'incline-db-curl', 3, 8, 12, [9, 10], { superset: 'B5', alternates: ['cable-curl'], doses: { 'cable-curl': CABLE_CURL } }),
+  r('B5b', 'upperB', 'Triceps', ['rope-pushdown', 'triceps-extension-machine'], 3, 10, 15, [9, 10], { superset: 'B5' }),
 
   f('C1', 'upperC', 'Chest press', 'chest-press-machine', 3, 8, 12, [8, 9]),
-  f('C2', 'upperC', 'Pull-up', 'assisted-pull-up', 3, 6, 12, [8, 9]),
-  f('C3', 'upperC', 'Side delts', 'db-lateral-raise', 3, 12, 20, [9, 10]),
-  r('C4a', 'upperC', 'Biceps, extra', ['incline-db-curl', 'ez-bar-curl'], 3, 8, 12, [9, 10], { superset: 'C4' }),
-  r('C4b', 'upperC', 'Triceps, extra', ['rope-pushdown', 'v-bar-pushdown'], 3, 10, 15, [9, 10], { superset: 'C4' }),
+  f('C2', 'upperC', 'Pull-up', 'assisted-pull-up', 3, 6, 10, [8, 9]),
+  f('C3', 'upperC', 'Side delts', 'db-lateral-raise', 3, 12, 20, [9, 10], { alternates: ['machine-lateral-raise'] }),
+  f('C4a', 'upperC', 'Biceps, extra', 'cable-curl', 3, 10, 15, [9, 10], { superset: 'C4' }),
+  r('C4b', 'upperC', 'Triceps, extra', ['triceps-extension-machine', 'rope-pushdown'], 3, 10, 15, [9, 10], { superset: 'C4' }),
 ];
 
 export const SLOT_BY_ID: Record<string, Slot> = Object.fromEntries(SLOTS.map((s) => [s.id, s]));
-export const PLANNED_IDS = new Set(SLOTS.flatMap((s) => (s.exerciseId ? [s.exerciseId] : Object.values(s.variants!))));
+export const PLANNED_IDS = new Set(SLOTS.flatMap((s) => [...(s.exerciseId ? [s.exerciseId] : Object.values(s.variants!)), ...(s.alternates ?? [])]));
 
 export const MUSCLE_TARGETS: { muscle: Muscle; label: string; min: number; max?: number; note?: string }[] = [
   { muscle: 'chest', label: 'Chest', min: 10 },
   { muscle: 'lats_upper_back', label: 'Lats / upper back', min: 10 },
-  { muscle: 'side_delts', label: 'Side delts', min: 6, max: 10 },
-  { muscle: 'triceps', label: 'Triceps', min: 6, max: 10 },
-  { muscle: 'biceps', label: 'Biceps', min: 6, max: 10 },
-  { muscle: 'rear_delts', label: 'Rear delts', min: 2 },
-  { muscle: 'hamstrings', label: 'Hamstrings', min: 6, note: 'maintain' },
-  { muscle: 'quads', label: 'Quads', min: 3, note: 'by choice' },
+  { muscle: 'side_delts', label: 'Side delts', min: 6, max: 12 },
+  { muscle: 'rear_delts', label: 'Rear delts', min: 4 },
+  { muscle: 'triceps', label: 'Triceps', min: 10, max: 16 },
+  { muscle: 'biceps', label: 'Biceps', min: 10, max: 16 },
+  { muscle: 'hamstrings', label: 'Hamstrings', min: 4, note: 'maintain' },
+  { muscle: 'quads', label: 'Quads', min: 2, note: 'maintain' },
   { muscle: 'calves', label: 'Calves', min: 2, note: 'maintain' },
 ];
 

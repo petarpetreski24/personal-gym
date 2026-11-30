@@ -14,6 +14,7 @@ export default function Settings({ back }: { back: () => void }) {
   const { settings } = useData();
   const [msg, setMsg] = useState('');
   const [dbs, setDbs] = useState(settings.equip.dumbbells.join(', '));
+  const [gyms, setGyms] = useState(settings.gyms.join(', '));
   const eq = settings.equip;
   const save = (patch: Partial<typeof settings>) => saveSettings({ ...settings, ...patch });
   const saveEq = (patch: Partial<typeof eq>) => save({ equip: { ...eq, ...patch } });
@@ -30,6 +31,11 @@ export default function Settings({ back }: { back: () => void }) {
       <button className="btn" onClick={back}>Back</button>
       <div className="card">
         <h3>Block</h3>
+        <label>Gyms, main gym first (comma separated)
+          <input value={gyms} onChange={(e) => setGyms(e.target.value)}
+            onBlur={() => { const l = [...new Set(gyms.split(',').map((g) => g.trim()).filter(Boolean))]; if (l.length) save({ gyms: l }); }} />
+        </label>
+        <p className="muted small">Machine and cable weights are tracked per gym. Set each session's gym in History.</p>
         <label>Block start (Monday)<input type="date" defaultValue={settings.blockStart} onBlur={(e) => e.target.value && e.target.value !== settings.blockStart && saveBlockStart(settings, e.target.value)} /></label>
       </div>
       <div className="card">

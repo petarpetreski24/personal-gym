@@ -60,8 +60,14 @@ export function migrateSessionId(id: string): string {
 }
 
 const finite = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
-/** Exercises that became one: seated and standing lateral raises are now logged as the same exercise. */
-const MERGED: Record<string, string> = { 'seated-db-lateral-raise': 'db-lateral-raise' };
+/** Exercise ids that became another: seated and standing lateral raises are one exercise now. */
+const MERGED: Record<string, string> = {
+  'seated-db-lateral-raise': 'db-lateral-raise',
+  // exercises first imported under their Hevy names, now in the library
+  'legacy-butterfly-pec-deck': 'pec-deck',
+  'legacy-bicep-curl-cable': 'cable-curl',
+  'legacy-incline-bench-press-barbell': 'incline-barbell-press',
+};
 /**
  * Brings saved sessions to the current shape; safe to run on every start and after a restore.
  * Migrates old ids, merges the duplicates old ids allowed, clears non-numeric values, and drops
@@ -105,7 +111,7 @@ export function planImport(existing: Session[], incoming: Session[]): ImportPlan
     if (!old) plan.add.push(s);
     else if (content(old) === content(s)) continue;
     else if (old.edited) plan.keptEdited++;
-    else plan.update.push(s);
+    else plan.update.push(old.gym ? { ...s, gym: old.gym } : s); // the gym is set in the app, not in Hevy
   }
   if (incoming.length) {
     const ids = new Set(incoming.map((s) => s.id));

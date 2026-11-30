@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { dayOfSession, doseFor, navigableWeeks, reviewExercise, sessionFlags, weeklyReview, pickVariant, sessionName, stepLoad, targetFor, variantForWeek, weekNumber } from './engine.ts';
+import { atGym, dayOfSession, doseFor, navigableWeeks, reviewExercise, sessionFlags, weeklyReview, pickVariant, sessionName, stepLoad, targetFor, variantForWeek, weekNumber } from './engine.ts';
 import { LIB } from './seed/library.ts';
-import { DEFAULT_EQUIP, SLOT_BY_ID } from './seed/program.ts';
+import { DEFAULT_EQUIP, SLOTS, SLOT_BY_ID } from './seed/program.ts';
 import { SEED_SESSIONS } from './seed/week1.ts';
 import type { Session } from './types.ts';
 
@@ -20,37 +20,31 @@ describe('rotation & weeks', () => {
     expect(weekNumber(new Date(2026, 10, 2), '2026-10-26')).toBe(2);
     expect(weekNumber(new Date(2026, 9, 25), '2026-10-26')).toBe(0);
   });
-  it('skips unavailable equipment', () => {
-    const slot = SLOT_BY_ID['L5b'];
-    expect(pickVariant(slot, 2, { ...eq, unavailable: ['reverse pec deck'] }, getEx).exerciseId).toBe('rope-face-pull');
-    expect(pickVariant(slot, 2, eq, getEx).exerciseId).toBe('reverse-pec-deck');
-  });
   it('uses Nordic curls only once the anchor is found, at their own dose', () => {
     const slot = SLOT_BY_ID['L3'];
     expect(pickVariant(slot, 2, eq, getEx).exerciseId).toBe('seated-leg-curl');
     expect(pickVariant(slot, 2, { ...eq, found: ['nordic anchor'] }, getEx).exerciseId).toBe('nordic-curl');
     expect(pickVariant(slot, 3, { ...eq, found: ['nordic anchor'] }, getEx).exerciseId).toBe('seated-leg-curl');
     expect([doseFor(slot, 'nordic-curl').sets, doseFor(slot, 'nordic-curl').repMax]).toEqual([2, 6]);
-    expect(doseFor(slot, 'seated-leg-curl').sets).toBe(3);
+    expect(doseFor(slot, 'seated-leg-curl').sets).toBe(2);
   });
 });
 
-describe('pairings', () => {
+describe('the plan from 30 Nov', () => {
   const on = (slotId: string, week: number) => pickVariant(SLOT_BY_ID[slotId], week, eq, getEx).exerciseId;
-  const weeks = [2, 3, 4, 5, 6, 7, 8, 9];
-  it('never puts the flat fly and the incline curl in one session', () => {
-    for (const w of weeks) expect(on('B4', w) === 'flat-db-fly' && on('B5a', w) === 'incline-db-curl').toBe(false);
+  it('alternates the triceps machine and the rope on Upper B, with Upper C taking the other', () => {
+    expect([6, 7, 8, 9].map((w) => on('B5b', w))).toEqual(['triceps-extension-machine', 'rope-pushdown', 'triceps-extension-machine', 'rope-pushdown']);
+    for (const w of [6, 7, 8, 9]) expect(on('C4b', w)).not.toBe(on('B5b', w));
   });
-  it('gives Upper C the arm exercises Upper B did not use that week', () => {
-    for (const w of weeks) {
-      expect(on('C4a', w)).not.toBe(on('B5a', w));
-      expect(on('C4b', w)).not.toBe(on('B5b', w));
-    }
+  it('uses only library exercises, with no cable laterals or cable flyes', () => {
+    const ids = SLOTS.flatMap((s) => [s.exerciseId, ...Object.values(s.variants ?? {}), ...(s.alternates ?? [])].filter(Boolean) as string[]);
+    for (const id of ids) expect(LIB[id], id).toBeDefined();
+    expect(ids).not.toContain('single-arm-cable-lateral');
+    expect(ids).not.toContain('seated-cable-fly');
   });
-  it('sets the weeks as chosen', () => {
-    const slots = ['A4b', 'L4a', 'L5b', 'B4', 'B5a', 'B5b'];
-    expect(slots.map((s) => on(s, 3))).toEqual(['overhead-cable-triceps-ext', 'standing-calf-raise', 'rope-face-pull', 'flat-db-fly', 'ez-bar-curl', 'v-bar-pushdown']);
-    expect(slots.map((s) => on(s, 2))).toEqual(['ez-skull-crusher-behind-head', 'leg-press-calf-press', 'reverse-pec-deck', 'seated-cable-fly', 'incline-db-curl', 'rope-pushdown']);
+  it('gives pulldowns and seated rows 6–10 reps, and lower-body lifts two sets', () => {
+    expect(['A2', 'A3'].map((s) => [SLOT_BY_ID[s].repMin, SLOT_BY_ID[s].repMax])).toEqual([[6, 10], [6, 10]]);
+    expect(SLOTS.filter((s) => s.lowerBody).map((s) => s.sets)).toEqual([2, 2, 2, 2]);
   });
 });
 
@@ -97,18 +91,21 @@ describe('week 2 targets from seed', () => {
     expect(x.weightKg).toBe(52.5); expect(x.repGoals).toEqual([9, 9, 9]); expect(x.flags).toContain('pyramid');
   });
   it('lat pulldown', () => { const x = t('lat-pulldown', 'A2'); expect([x.weightKg, x.repGoals]).toEqual([50, [9, 9, 9]]); });
-  it('seated row ignores the extra session', () => { const x = t('seated-cable-row-v', 'A3'); expect([x.weightKg, x.repGoals]).toEqual([52, [9, 11, 11]]); });
+  it('seated row ignores the extra session', () => { const x = t('seated-cable-row-v', 'A3'); expect([x.weightKg, x.repGoals]).toEqual([52, [9, 10, 10]]); });
   it('ohp', () => { const x = t('overhead-press-barbell', 'B1'); expect([x.weightKg, x.repGoals]).toEqual([30, [9, 9, 9]]); });
   it('incline db press keeps 20', () => { expect(t('incline-db-press', 'B2').weightKg).toBe(20); });
-  it('rdl', () => { const x = t('rdl-barbell', 'L1'); expect([x.weightKg, x.repGoals]).toEqual([53, [9, 9, 9]]); });
-  it('leg press locked + overCap', () => {
-    const x = t('leg-press-horizontal', 'L2');
+  it('rdl', () => { const x = t('rdl-barbell', 'L1'); expect([x.weightKg, x.repGoals]).toEqual([53, [9, 9]]); });
+  it('a capped load stays at the cap and flags going over it', () => {
+    const x = targetFor(LIB['leg-press-horizontal'], { ...SLOT_BY_ID['L2'], lockedLoadKg: 85 }, sessions, eq);
     expect(x.weightKg).toBe(85); expect(x.flags).toContain('overCap');
+  });
+  it('leg press progresses normally now the cap is lifted', () => {
+    expect(SLOT_BY_ID['L2'].lockedLoadKg).toBeUndefined();
+    expect(t('leg-press-horizontal', 'L2').weightKg).toBe(95);
   });
   it('seated leg curl', () => { const x = t('seated-leg-curl', 'L3'); expect(x.weightKg).toBe(50); expect(x.flags).toContain('pyramid'); });
   it('overhead cable triceps', () => { expect(t('overhead-cable-triceps-ext', 'A4b').weightKg).toBe(20); });
-  it('cable lateral rounds 4.5 down to 2.5', () => { expect(t('single-arm-cable-lateral', 'L5a').weightKg).toBe(2.5); });
-  it('calf raise needs load', () => { const x = t('standing-calf-raise', 'L4a'); expect(x.weightKg).toBeNull(); expect(x.reason).toBe('Add load'); });
+  it('calf raise needs load', () => { const x = t('standing-calf-raise', 'L4'); expect(x.weightKg).toBeNull(); expect(x.reason).toBe('Add load'); });
   it('B variants calibrate', () => {
     expect(t('incline-db-curl', 'B5a').flags).toContain('calibrate');
     expect(t('ez-skull-crusher-behind-head', 'A4b').flags).toContain('calibrate');
@@ -146,7 +143,7 @@ describe('progression rules', () => {
 describe('capped load review', () => {
   it('holding the cap is on track, not a regression from an earlier heavier pyramid', () => {
     const s = (w: number, r: number) => ({ index: 0, type: 'working' as const, weightKg: w, reps: r });
-    const slot = SLOT_BY_ID['L2'];
+    const slot = { ...SLOT_BY_ID['L2'], lockedLoadKg: 85 };
     expect(reviewExercise([s(85, 10), s(85, 10), s(85, 10)], [s(75, 10), s(85, 12), s(95, 8)], LIB['leg-press-horizontal'], slot).status).toBe('On track');
     expect(reviewExercise([s(95, 8)], undefined, LIB['leg-press-horizontal'], slot).status).toBe('Over cap');
   });
@@ -159,5 +156,25 @@ describe('sessions not counted', () => {
     expect(targetFor(LIB['lat-pulldown'], SLOT_BY_ID['A2'], [...sessions, other], eq).weightKg).toBe(t('lat-pulldown', 'A2').weightKg);
     expect(weeklyReview([...sessions, other], 3, eq, getEx)).toEqual([]);
     expect(sessionFlags(other, getEx)).toContain('Not counted for targets: another gym');
+  });
+});
+
+describe('machines at different gyms', () => {
+  const at = (id: string, day: number, gym: string | undefined, w: number, reps: number[]): Session => ({
+    id, title: 'Upper A', weekNumber: 5, source: 'hevy_import', startedAt: new Date(2026, 10, day, 18).toISOString(), endedAt: new Date(2026, 10, day, 19).toISOString(), gym,
+    exercises: [{ exerciseId: 'lat-pulldown', sets: reps.map((r, i) => ({ index: i, type: 'working' as const, weightKg: w, reps: r })) }],
+  });
+  const main = at('m', 16, undefined, 50, [8, 8, 8]);
+  const other = at('o', 22, 'Other gym', 56, [8, 8, 8]);
+  it('suggest from the same gym only', () => {
+    expect(targetFor(LIB['lat-pulldown'], SLOT_BY_ID['A2'], atGym(LIB['lat-pulldown'], [main, other], ''), eq).weightKg).toBe(50);
+    expect(targetFor(LIB['lat-pulldown'], SLOT_BY_ID['A2'], atGym(LIB['lat-pulldown'], [main, other], 'Other gym'), eq).weightKg).toBe(56);
+  });
+  it('review against the same gym only', () => {
+    const review = weeklyReview([main, other], 5, eq, getEx).find((r) => r.sessionId === 'o')!;
+    expect(review.review.status).toBe('New');
+  });
+  it('share free weights between gyms', () => {
+    expect(atGym(LIB['bench-press-barbell'], [main, other], 'Other gym')).toHaveLength(2);
   });
 });
