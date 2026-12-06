@@ -6,6 +6,8 @@ Minimal mobile PWA to look over my Upper A / Lower / Upper B program, choose the
 - **History** – this week plus earlier weeks with imported data (never future weeks): sessions, auto review with next target, week remarks, hard sets per muscle, "Copy week summary".
 - **Exercises** – library with how-to, notes, PRs and e1RM chart.
 
+**Stack:** React 19, TypeScript, Vite, `vite-plugin-pwa` (installable, works offline), Dexie (IndexedDB) for storage, Recharts for charts, Vitest for tests. Every push to `main` builds the app and deploys it to GitHub Pages (`.github/workflows/deploy.yml`).
+
 ```bash
 npm install
 npm run dev      # local dev server
