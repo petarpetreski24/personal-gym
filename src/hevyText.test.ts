@@ -221,3 +221,18 @@ describe('replacing on paste', () => {
     expect(replacedBy([{ ...upperA, id: pasted[0].id }], pasted)).toEqual([]);
   });
 });
+
+describe('week 6 text', () => {
+  const week6 = parseHevyText(fs.readFileSync(new URL('./seed/weeks/2026-11-30.txt', import.meta.url), 'utf8'), NOW);
+  it('reads all three workouts and matches Hevy\'s volume', () => {
+    expect(week6.map((w) => w.start)).toEqual(['2026-11-30T17:06', '2026-12-02T17:39', '2026-12-05T16:33']);
+    expect(week6.flatMap((w) => w.warnings)).toEqual([]);
+    expect(week6.flatMap((w) => w.legacy)).toEqual([]);
+  });
+  it('keeps a ramped isolation as working sets and notes under an exercise as notes', () => {
+    const ext = week6[1].exercises.find((e) => e.exerciseId === 'leg-extension')!;
+    expect(ext.sets.map((s) => s.type)).toEqual(['working', 'working', 'working']);
+    expect(ext.note).toBe('The first rep had additional weight i didnt see');
+    expect(week6.map((w) => w.warmups)).toEqual([[], [], []]);
+  });
+});

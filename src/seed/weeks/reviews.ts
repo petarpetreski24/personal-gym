@@ -6,6 +6,7 @@ export const NOT_COUNTED: Record<string, string> = {
 /** Sessions at a gym other than the main one, by id. Set once, so a later change in History sticks. */
 export const GYMS: Record<string, string> = {
   'hevy:2026-11-22T18:00': 'Other gym',
+  'hevy:2026-12-05T16:33': 'Other gym',
 };
 
 /** Exercise notes shipped with the app. Each becomes the exercise's note once, if it has none. */
@@ -25,6 +26,17 @@ export const NOTES: { key: string; exerciseId: string; text: string }[] = [{
 
 /** Week reviews shipped with the app, keyed by the week's Monday. Each becomes that week's remark if it has none. */
 export const REVIEWS: { from: string; text: string }[] = [{
+  from: '2026-11-30',
+  text: `First week on the new program. Bench 55 × 7 on every set. RDL up to 57.5 × 8 on every set. Leg press 103 × 11 and seated leg curl 49 × 11, both straight sets. Reverse fly 18 × 15 on every set (was 10). Lateral raise machine 41 × 13/16/16. Saturday 5 Dec was at another gym: incline DB 22.5 × 8/9/9 then 20 × 6, OHP 35 × 7/8/7, DB row 15 × 12 on every set, pec deck 35/40/40 × 12. Machine and cable weights from that gym are tracked separately.
+
+Watch:
+- Seated row dropped from 52 kg to 30–35 kg × 10 on the V-grip. Treat 30–35 kg as the new starting weight and build from there.
+- Leg extension: the first set carried extra weight you didn't see (55.5 × 10), then 45.5 × 13 twice. Working weight is 45.5 kg.
+- Still ramping the weight up across sets (lat pulldown 44/47/50, leg extension, pec deck, preacher curl). Use one weight for every set.
+- No direct biceps work at your main gym: the EZ curl was skipped on Monday, and Saturday used the preacher machine at the other gym.
+- Calf raise at 25 kg with straight knees (30 kg last time) — keep the straight-knee form and rebuild the weight.
+- Monday took 67 min, Lower 63, Saturday 75.`,
+}, {
   from: '2026-11-23',
   text: `Short week: two sessions (lower 27 min, upper 29 min). Leg press up to 103 × 10, leg curl 49 × 10/10, calf machine 30 × 15. Incline DB best 22.5 × 8, OHP 35 × 6/6/4, DB row 15 × 10, cable curl and rope pushdown 22.5 × 15.
 
