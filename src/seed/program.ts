@@ -31,8 +31,9 @@ function r(id: string, dayId: Slot['dayId'], label: string, v: V, sets: number, 
  * carries side and rear delts, and the leg extension and curl are supersetted to keep it near an hour.
  * - Lat pulldown and seated rows: 6–10 reps; add weight once every set reaches 10.
  * - Side delts: dumbbells on Upper A, the machine on the lower day.
- * - Triceps, no cable: the two-hand dumbbell overhead extension on Monday (stretched long head) and the extension
- *   machine on Friday (elbows by the sides), so both movements train every week instead of rotating.
+ * - Triceps: the two-hand dumbbell overhead extension on Monday and Saturday (stretched long head), and on Friday
+ *   the rope pushdown and the extension machine alternating weekly (elbows by the sides), so both movements
+ *   train every week. No cable overhead extension, no V-bar.
  * - Biceps twice a week at four sets each: EZ bar on Monday; preacher curl on Friday, with the spider curl
  *   (dumbbells, same arm-forward position) until the main gym's preacher machine is ticked in Settings.
  *   Cable curls are out. Upper C adds hammer curls.
@@ -61,7 +62,7 @@ export const SLOTS: Slot[] = [
   f('B3', 'upperB', 'Supported row', 'one-arm-db-row', 3, 8, 12, [8, 9]),
   f('B4', 'upperB', 'Chest fly', 'pec-deck', 3, 10, 15, [9, 10]),
   f('B5a', 'upperB', 'Biceps', 'preacher-curl', 4, 8, 12, [9, 10], { superset: 'B5', alternates: ['spider-curl'] }),
-  f('B5b', 'upperB', 'Triceps', 'triceps-extension-machine', 4, 10, 15, [9, 10], { superset: 'B5' }), // 4 sets, as the preacher it pairs with; the machine is gentler on the left elbow than the overhead extension
+  r('B5b', 'upperB', 'Triceps', ['rope-pushdown', 'triceps-extension-machine'], 4, 10, 15, [9, 10], { superset: 'B5' }), // rope on odd weeks, machine on even; 4 sets to match the preacher curl it pairs with
 
   f('C1', 'upperC', 'Chest press', 'chest-press-machine', 3, 8, 12, [8, 9]),
   f('C2', 'upperC', 'Pull-up', 'assisted-pull-up', 3, 6, 10, [8, 9]),

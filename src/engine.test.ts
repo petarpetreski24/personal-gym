@@ -33,9 +33,10 @@ describe('rotation & weeks', () => {
 describe('the plan from 30 Nov', () => {
   const on = (slotId: string, week: number) => pickVariant(SLOT_BY_ID[slotId], week, eq, getEx).exerciseId;
   const planned = SLOTS.flatMap((s) => [s.exerciseId, ...Object.values(s.variants ?? {}), ...(s.alternates ?? [])].filter(Boolean) as string[]);
-  it('trains triceps overhead on Monday and Saturday and on the machine on Friday, with no cable', () => {
-    expect(['A4b', 'B5b', 'C4b'].map((s) => SLOT_BY_ID[s].exerciseId)).toEqual(['two-hand-oh-db-ext', 'triceps-extension-machine', 'two-hand-oh-db-ext']);
-    for (const id of ['rope-pushdown', 'overhead-cable-triceps-ext', 'v-bar-pushdown']) expect(planned).not.toContain(id);
+  it('trains triceps overhead on Monday and Saturday, and alternates the rope pushdown and the machine on Friday', () => {
+    expect(['A4b', 'C4b'].map((s) => SLOT_BY_ID[s].exerciseId)).toEqual(['two-hand-oh-db-ext', 'two-hand-oh-db-ext']);
+    expect([7, 8, 9, 10].map((w) => on('B5b', w))).toEqual(['rope-pushdown', 'triceps-extension-machine', 'rope-pushdown', 'triceps-extension-machine']);
+    for (const id of ['overhead-cable-triceps-ext', 'v-bar-pushdown']) expect(planned).not.toContain(id);
   });
   it('uses only library exercises, with no cable laterals, flyes or curls', () => {
     for (const id of planned) expect(LIB[id], id).toBeDefined();
