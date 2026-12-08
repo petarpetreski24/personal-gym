@@ -6,9 +6,10 @@ import Program from './screens/Program.tsx';
 import History from './screens/History.tsx';
 import Exercises from './screens/Exercises.tsx';
 import Settings from './screens/Settings.tsx';
+import Body from './screens/Body.tsx';
 import DotField from './screens/DotField.tsx';
 
-const TABS = ['Program', 'History', 'Exercises'] as const;
+const TABS = ['Program', 'History', 'Exercises', 'Body'] as const;
 type Tab = (typeof TABS)[number];
 
 function Shell() {
@@ -29,6 +30,7 @@ function Shell() {
             {tab === 'Program' && <Program />}
             {tab === 'History' && <History />}
             {tab === 'Exercises' && <Exercises />}
+            {tab === 'Body' && <Body />}
           </>
         )}
       </main>

@@ -61,7 +61,7 @@ export const SLOTS: Slot[] = [
   f('B3', 'upperB', 'Supported row', 'one-arm-db-row', 3, 8, 12, [8, 9]),
   f('B4', 'upperB', 'Chest fly', 'pec-deck', 3, 10, 15, [9, 10]),
   f('B5a', 'upperB', 'Biceps', 'preacher-curl', 4, 8, 12, [9, 10], { superset: 'B5', alternates: ['spider-curl'] }),
-  f('B5b', 'upperB', 'Triceps', 'triceps-extension-machine', 3, 10, 15, [9, 10], { superset: 'B5' }),
+  f('B5b', 'upperB', 'Triceps', 'triceps-extension-machine', 4, 10, 15, [9, 10], { superset: 'B5' }), // 4 sets, as the preacher it pairs with; the machine is gentler on the left elbow than the overhead extension
 
   f('C1', 'upperC', 'Chest press', 'chest-press-machine', 3, 8, 12, [8, 9]),
   f('C2', 'upperC', 'Pull-up', 'assisted-pull-up', 3, 6, 10, [8, 9]),

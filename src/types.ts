@@ -72,6 +72,9 @@ export interface Session {
   exercises: SessionExercise[];
 }
 
+/** A weigh-in and/or tape measurements, one per day. date = YYYY-MM-DD. */
+export interface BodyEntry { date: string; weightKg?: number; cm?: Record<string, number>; }
+
 export interface WeekRemark { weekNumber: number; text: string; }
 export interface ExerciseNote { exerciseId: string; text: string; }
 

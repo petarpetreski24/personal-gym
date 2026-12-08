@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie';
-import type { Exercise, ExerciseNote, Session, Settings, WeekRemark } from './types.ts';
+import type { BodyEntry, Exercise, ExerciseNote, Session, Settings, WeekRemark } from './types.ts';
 import { LIB } from './seed/library.ts';
 import { DEFAULT_BLOCK_START, DEFAULT_EQUIP } from './seed/program.ts';
 import { SEED_LEGACY, SEED_NOTES, SEED_REMARKS, SEED_SESSIONS } from './seed/week1.ts';
@@ -14,6 +14,7 @@ class GymDB extends Dexie {
   sessions!: Table<Session, string>;
   weekRemarks!: Table<WeekRemark, number>;
   exerciseNotes!: Table<ExerciseNote, string>;
+  body!: Table<BodyEntry, string>;
   kv!: Table<{ key: string; value: unknown }, string>;
   legacy!: Table<LegacyRow, string>;
   constructor() {
@@ -28,6 +29,7 @@ class GymDB extends Dexie {
     });
     this.version(2).stores({ overrides: null, rotation: 'id' });
     this.version(3).stores({ rotation: null });
+    this.version(4).stores({ body: 'date' });
   }
 }
 export const db = new GymDB();
