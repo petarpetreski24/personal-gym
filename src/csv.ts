@@ -1,6 +1,7 @@
 import type { Exercise, ExerciseType, Session, SessionExercise, SetLog, SetType } from './types.ts';
 import { LIBRARY } from './seed/library.ts';
 import { weekNumber } from './engine.ts';
+import type { SetFix } from './seed/weeks/reviews.ts';
 
 export function parseCsv(text: string): string[][] {
   const rows: string[][] = [];
@@ -95,6 +96,15 @@ export function normalizeSessions(sessions: Session[]): Session[] {
     if (!twin || (clean.edited && !twin.edited)) out.set(clean.id, clean);
   }
   return [...out.values()];
+}
+
+/** The session with a mistyped set corrected; the same object when there is nothing to change. */
+export function applySetFix(s: Session, fix: SetFix): Session {
+  if (s.id !== fix.sessionId) return s;
+  const e = s.exercises.find((x) => x.exerciseId === fix.exerciseId);
+  const set = e?.sets[fix.setIndex];
+  if (!e || !set || set.weightKg !== fix.weightKg || set.type === fix.type) return s;
+  return { ...s, exercises: s.exercises.map((x) => (x !== e ? x : { ...x, sets: x.sets.map((y, i) => (i === fix.setIndex ? { ...y, type: fix.type } : y)) })) };
 }
 
 export interface ImportPlan {

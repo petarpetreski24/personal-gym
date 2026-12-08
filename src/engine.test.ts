@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { atGym, dayOfSession, doseFor, navigableWeeks, reviewExercise, sessionFlags, weeklyReview, pickVariant, sessionName, stepLoad, targetFor, variantForWeek, weekNumber } from './engine.ts';
+import { atGym, dayOfSession, doseFor, fixedExercise, navigableWeeks, reviewExercise, sessionFlags, weeklyReview, pickVariant, sessionName, stepLoad, targetFor, variantForWeek, weekNumber } from './engine.ts';
 import { LIB } from './seed/library.ts';
 import { DEFAULT_EQUIP, SLOTS, SLOT_BY_ID } from './seed/program.ts';
 import { SEED_SESSIONS } from './seed/week1.ts';
@@ -32,15 +32,22 @@ describe('rotation & weeks', () => {
 
 describe('the plan from 30 Nov', () => {
   const on = (slotId: string, week: number) => pickVariant(SLOT_BY_ID[slotId], week, eq, getEx).exerciseId;
-  it('alternates the triceps machine and the rope on Upper B, with Upper C taking the other', () => {
-    expect([6, 7, 8, 9].map((w) => on('B5b', w))).toEqual(['triceps-extension-machine', 'rope-pushdown', 'triceps-extension-machine', 'rope-pushdown']);
-    for (const w of [6, 7, 8, 9]) expect(on('C4b', w)).not.toBe(on('B5b', w));
+  const planned = SLOTS.flatMap((s) => [s.exerciseId, ...Object.values(s.variants ?? {}), ...(s.alternates ?? [])].filter(Boolean) as string[]);
+  it('trains triceps overhead on Monday and Saturday and on the machine on Friday, with no cable', () => {
+    expect(['A4b', 'B5b', 'C4b'].map((s) => SLOT_BY_ID[s].exerciseId)).toEqual(['two-hand-oh-db-ext', 'triceps-extension-machine', 'two-hand-oh-db-ext']);
+    for (const id of ['rope-pushdown', 'overhead-cable-triceps-ext', 'v-bar-pushdown']) expect(planned).not.toContain(id);
   });
-  it('uses only library exercises, with no cable laterals or cable flyes', () => {
-    const ids = SLOTS.flatMap((s) => [s.exerciseId, ...Object.values(s.variants ?? {}), ...(s.alternates ?? [])].filter(Boolean) as string[]);
-    for (const id of ids) expect(LIB[id], id).toBeDefined();
-    expect(ids).not.toContain('single-arm-cable-lateral');
-    expect(ids).not.toContain('seated-cable-fly');
+  it('uses only library exercises, with no cable laterals, flyes or curls', () => {
+    for (const id of planned) expect(LIB[id], id).toBeDefined();
+    for (const id of ['single-arm-cable-lateral', 'seated-cable-fly', 'cable-curl']) expect(planned).not.toContain(id);
+  });
+  it('gives biceps four sets on Monday and Friday, and hammer curls on Upper C', () => {
+    expect(['A5', 'B5a', 'C4a'].map((s) => [SLOT_BY_ID[s].exerciseId, SLOT_BY_ID[s].sets])).toEqual([['ez-bar-curl', 4], ['preacher-curl', 4], ['hammer-curl', 3]]);
+  });
+  it('uses the spider curl until the preacher machine is found', () => {
+    expect(fixedExercise(SLOT_BY_ID['B5a'], eq, getEx)).toBe('spider-curl');
+    expect(fixedExercise(SLOT_BY_ID['B5a'], { ...eq, found: ['preacher curl machine'] }, getEx)).toBe('preacher-curl');
+    expect(fixedExercise(SLOT_BY_ID['A5'], eq, getEx)).toBe('ez-bar-curl');
   });
   it('gives pulldowns and seated rows 6–10 reps, and lower-body lifts three sets', () => {
     expect(['A2', 'A3'].map((s) => [SLOT_BY_ID[s].repMin, SLOT_BY_ID[s].repMax])).toEqual([[6, 10], [6, 10]]);
@@ -176,5 +183,15 @@ describe('machines at different gyms', () => {
   });
   it('share free weights between gyms', () => {
     expect(atGym(LIB['bench-press-barbell'], [main, other], 'Other gym')).toHaveLength(2);
+  });
+});
+
+describe('preacher curl', () => {
+  it('is a machine, so another gym\'s weight does not set the main gym\'s starting point', () => {
+    const preacher = LIB['preacher-curl'];
+    const other: Session = { id: 'p', title: 'Upper B', weekNumber: 6, source: 'hevy_import', gym: 'Other gym', startedAt: new Date(2026, 11, 5, 16).toISOString(), endedAt: new Date(2026, 11, 5, 17).toISOString(),
+      exercises: [{ exerciseId: 'preacher-curl', sets: [15, 17.5, 20].map((w, i) => ({ index: i, type: 'working' as const, weightKg: w, reps: 12 })) }] };
+    expect(targetFor(preacher, SLOT_BY_ID['B5a'], atGym(preacher, [other], ''), eq).weightKg).toBeNull();
+    expect(targetFor(preacher, SLOT_BY_ID['B5a'], atGym(preacher, [other], 'Other gym'), eq).weightKg).toBe(20);
   });
 });

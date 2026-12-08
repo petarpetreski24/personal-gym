@@ -35,6 +35,12 @@ export function pickVariant(slot: Slot, week: number, equip: Equip, getEx: (id: 
   return { variant: v, exerciseId: slot.variants![v] };
 }
 
+/** A fixed slot's exercise: the first of it and its alternates whose equipment can be used (a preacher machine not found yet falls back to the spider curl). */
+export function fixedExercise(slot: Slot, equip: Equip, getEx: (id: string) => Exercise) {
+  const ids = [slot.exerciseId!, ...(slot.alternates ?? [])];
+  return ids.find((id) => usable(getEx(id), equip)) ?? slot.exerciseId!;
+}
+
 /** A slot with the sets and reps of the exercise being done in it. */
 export const doseFor = (slot: Slot, exerciseId: string): Slot => ({ ...slot, ...slot.doses?.[exerciseId] });
 

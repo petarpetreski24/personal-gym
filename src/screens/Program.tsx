@@ -3,7 +3,7 @@ import { useData } from '../store.tsx';
 import { getEx } from '../db.ts';
 import { DAYS, DAY_INFO, PLAN_FROM, SLOTS } from '../seed/program.ts';
 import { fmtDate, fmtDay, fmtNum, fmtSets, mmss } from '../util.ts';
-import { atGym, dayOfSession, doseFor, entriesFor, finished, navigableWeeks, offPlanEntries, onSlotDay, gymOf, perGym, reviewExercise, sessionName, targetFor, variantForWeek, weekNumber, weekRange, workingSets } from '../engine.ts';
+import { atGym, dayOfSession, doseFor, entriesFor, fixedExercise, finished, navigableWeeks, offPlanEntries, onSlotDay, gymOf, perGym, reviewExercise, sessionName, targetFor, variantForWeek, weekNumber, weekRange, workingSets } from '../engine.ts';
 import { LETTERS, plannedVariant, rotatingSlots } from '../rotation.ts';
 import type { Exercise, Session, Slot } from '../types.ts';
 
@@ -40,7 +40,7 @@ export default function Program() {
       // an alternate done instead takes the slot's place for that week
       const ids = week <= cur ? loggedIds(week, slot) : new Set<string>();
       const did = [slot.exerciseId, ...(slot.alternates ?? [])].filter((id) => ids.has(id));
-      return did.length ? did : [slot.exerciseId];
+      return did.length ? did : [fixedExercise(slot, settings.equip, getEx)];
     }
     const did = week <= cur ? doneVariant(week, slot) : [];
     if (did.length) return did.map((l) => slot.variants![l]);
@@ -92,7 +92,7 @@ export default function Program() {
 
       <details className="card">
         <summary><b>Rotation calendar</b></summary>
-        <p className="muted small">Week A and week B alternate.{!settings.equip.found.includes('nordic anchor') && ' Nordic curls join week B once you tick the anchor in Settings.'}</p>
+        <p className="muted small">Week A and week B alternate.{!settings.equip.found.includes('nordic anchor') && ' Nordic curls join week B once you tick the anchor in Settings.'}{!settings.equip.found.includes('preacher curl machine') && ' Friday biceps use the spider curl until you tick the preacher machine in Settings.'}</p>
         {Array.from({ length: CALENDAR_WEEKS }, (_, i) => first + i).map((w) => {
           const r = weekRange(w, settings.blockStart);
           return (

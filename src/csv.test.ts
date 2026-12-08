@@ -133,9 +133,9 @@ describe('sessions matched to the program', () => {
     expect([e.exerciseId, e.sets[0].weightKg]).toEqual(['db-lateral-raise', 20]);
   });
   it('uses the slot of the session\'s own day when an exercise is in several', () => {
-    const se = { exerciseId: 'rope-pushdown', sets: [] };
-    expect(slotFor(se, getEx, one('Upper C', 'Triceps Rope Pushdown')).id).toBe('C4b');
-    expect(slotFor(se, getEx, one('Upper B', 'Triceps Rope Pushdown')).id).toBe('B5b');
+    const se = { exerciseId: 'db-lateral-raise', sets: [] };
+    expect(slotFor(se, getEx, one('Upper C', 'Lateral Raise (Dumbbell)')).id).toBe('C3');
+    expect(slotFor(se, getEx, one('Upper A', 'Lateral Raise (Dumbbell)')).id).toBe('A4a');
   });
   it('reads assisted pull-ups the right way round: less assistance is progress', () => {
     const ex = LIB['assisted-pull-up'];

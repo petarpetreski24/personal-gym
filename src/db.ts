@@ -3,9 +3,9 @@ import type { Exercise, ExerciseNote, Session, Settings, WeekRemark } from './ty
 import { LIB } from './seed/library.ts';
 import { DEFAULT_BLOCK_START, DEFAULT_EQUIP } from './seed/program.ts';
 import { SEED_LEGACY, SEED_NOTES, SEED_REMARKS, SEED_SESSIONS } from './seed/week1.ts';
-import { normalizeSessions, planImport, type HevyResult, type ImportPlan } from './csv.ts';
+import { applySetFix, normalizeSessions, planImport, type HevyResult, type ImportPlan } from './csv.ts';
 import { parseHevyText, pastedResult, replacedBy } from './hevyText.ts';
-import { GYMS, NOTES, NOT_COUNTED, REVIEWS } from './seed/weeks/reviews.ts';
+import { GYMS, NOTES, NOT_COUNTED, REVIEWS, SET_FIXES } from './seed/weeks/reviews.ts';
 import { mondayOf, parseDate, weekNumber } from './engine.ts';
 
 export interface LegacyRow { id: string; name: string; type: 'compound' | 'isolation' }
@@ -109,10 +109,15 @@ const WEEK_TEXTS = import.meta.glob<string>('./seed/weeks/*.txt', { eager: true,
  * so deleting or rewriting one here sticks. Days an import already covers are left alone.
  */
 async function addBundled() {
-  // marks apply on every start, so a session imported again from Hevy gets its mark back
+  // marks and set fixes apply on every start, so a session imported again from Hevy gets them back
   for (const [id, why] of Object.entries(NOT_COUNTED)) {
     const s = await db.sessions.get(id);
     if (s && s.notCounted !== why) await db.sessions.put({ ...s, notCounted: why });
+  }
+  for (const fix of SET_FIXES) {
+    const s = await db.sessions.get(fix.sessionId);
+    const fixed = s && applySetFix(s, fix);
+    if (fixed && fixed !== s) await db.sessions.put(fixed);
   }
   const done = new Set(((await db.kv.get('bundled'))?.value as string[] | undefined) ?? []);
   const { blockStart } = await getSettings();
@@ -127,12 +132,16 @@ async function addBundled() {
     const day = (s: Session) => new Date(s.startedAt).toDateString();
     const have = new Set((await db.sessions.toArray()).map(day));
     await db.legacy.bulkPut(res.legacy);
-    await db.sessions.bulkPut(fresh.filter((s) => !have.has(day(s))).map((s) => (NOT_COUNTED[s.id] ? { ...s, notCounted: NOT_COUNTED[s.id] } : s)));
+    const prepared = (s: Session) => SET_FIXES.reduce(applySetFix, NOT_COUNTED[s.id] ? { ...s, notCounted: NOT_COUNTED[s.id] } : s);
+    await db.sessions.bulkPut(fresh.filter((s) => !have.has(day(s))).map(prepared));
     for (const r of reviews) {
       const week = weekNumber(parseDate(r.from), blockStart);
       if (!(await db.weekRemarks.get(week))) await db.weekRemarks.put({ weekNumber: week, text: r.text });
     }
-    for (const n of notes) if (!(await db.exerciseNotes.get(n.exerciseId))) await db.exerciseNotes.put({ exerciseId: n.exerciseId, text: n.text });
+    for (const n of notes) {
+      const old = await db.exerciseNotes.get(n.exerciseId);
+      if (!old || (n.replaces && old.text === n.replaces)) await db.exerciseNotes.put({ exerciseId: n.exerciseId, text: n.text });
+    }
     // a gym set once, so a different choice made later in History sticks
     for (const [id, gym] of gyms) {
       const s = await db.sessions.get(id);

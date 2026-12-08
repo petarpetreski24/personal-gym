@@ -7,9 +7,9 @@ export const DAYS: Day[] = [
   { id: 'upperC', name: 'Upper C', order: 4, optional: true },
 ];
 export const DAY_INFO: Record<string, { when: string; mins: number }> = {
-  upperA: { when: 'Mon', mins: 60 },
+  upperA: { when: 'Mon', mins: 65 },
   lower: { when: 'Wed (Tue on 4-day weeks)', mins: 65 },
-  upperB: { when: 'Fri (Thu on 4-day weeks)', mins: 60 },
+  upperB: { when: 'Fri (Thu on 4-day weeks)', mins: 65 },
   upperC: { when: 'Sat (optional)', mins: 45 },
 };
 
@@ -31,21 +31,22 @@ function r(id: string, dayId: Slot['dayId'], label: string, v: V, sets: number, 
  * carries side and rear delts, and the leg extension and curl are supersetted to keep it near an hour.
  * - Lat pulldown and seated rows: 6–10 reps; add weight once every set reaches 10.
  * - Side delts: dumbbells on Upper A, the machine on the lower day.
- * - Triceps: dumbbell overhead extension every Monday; Friday alternates the extension machine and the rope.
- * - Biceps twice a week: EZ bar (heavier) on Monday, incline curl (long stretch) on Friday.
+ * - Triceps, no cable: the two-hand dumbbell overhead extension on Monday (stretched long head) and the extension
+ *   machine on Friday (elbows by the sides), so both movements train every week instead of rotating.
+ * - Biceps twice a week at four sets each: EZ bar on Monday; preacher curl on Friday, with the spider curl
+ *   (dumbbells, same arm-forward position) until the main gym's preacher machine is ticked in Settings.
+ *   Cable curls are out. Upper C adds hammer curls.
  * - Chest fly: pec deck only.
  * - Lat pulldown and incline press get a 4th set, so back and chest reach about 10 hard sets a week without Upper C.
  * Alternates count for the slot when done instead, and each keeps its own progress.
  */
-const CABLE_CURL = { sets: 3, repMin: 10, repMax: 15 }; // constant tension suits higher reps than the free-weight curls
-
 export const SLOTS: Slot[] = [
   f('A1', 'upperA', 'Horizontal press', 'bench-press-barbell', 3, 6, 10, [8, 9]),
   f('A2', 'upperA', 'Vertical pull', 'lat-pulldown', 4, 6, 10, [8, 9]),
   f('A3', 'upperA', 'Seated row', 'seated-cable-row-v', 3, 6, 10, [8, 9], { alternates: ['seated-cable-row-wide', 'seated-row-machine'] }),
   f('A4a', 'upperA', 'Side delts', 'db-lateral-raise', 3, 12, 20, [9, 10], { superset: 'A4', alternates: ['machine-lateral-raise'] }),
-  f('A4b', 'upperA', 'Triceps, overhead', 'two-hand-oh-db-ext', 3, 10, 15, [9, 10], { superset: 'A4', alternates: ['overhead-cable-triceps-ext'] }),
-  f('A5', 'upperA', 'Biceps', 'ez-bar-curl', 3, 8, 12, [9, 10], { alternates: ['cable-curl'], doses: { 'cable-curl': CABLE_CURL } }),
+  f('A4b', 'upperA', 'Triceps, overhead', 'two-hand-oh-db-ext', 3, 10, 15, [9, 10], { superset: 'A4', alternates: ['triceps-extension-machine'] }),
+  f('A5', 'upperA', 'Biceps', 'ez-bar-curl', 4, 8, 12, [9, 10]),
 
   f('L1', 'lower', 'Hip hinge', 'rdl-barbell', 3, 6, 10, [7, 8], { lowerBody: true }),
   f('L2', 'lower', 'Leg press', 'leg-press-horizontal', 3, 8, 12, [8, 9], { lowerBody: true }),
@@ -59,14 +60,14 @@ export const SLOTS: Slot[] = [
   f('B2', 'upperB', 'Incline press', 'incline-db-press', 4, 8, 12, [8, 9]),
   f('B3', 'upperB', 'Supported row', 'one-arm-db-row', 3, 8, 12, [8, 9]),
   f('B4', 'upperB', 'Chest fly', 'pec-deck', 3, 10, 15, [9, 10]),
-  f('B5a', 'upperB', 'Biceps', 'incline-db-curl', 3, 8, 12, [9, 10], { superset: 'B5', alternates: ['cable-curl'], doses: { 'cable-curl': CABLE_CURL } }),
-  r('B5b', 'upperB', 'Triceps', ['rope-pushdown', 'triceps-extension-machine'], 3, 10, 15, [9, 10], { superset: 'B5' }),
+  f('B5a', 'upperB', 'Biceps', 'preacher-curl', 4, 8, 12, [9, 10], { superset: 'B5', alternates: ['spider-curl'] }),
+  f('B5b', 'upperB', 'Triceps', 'triceps-extension-machine', 3, 10, 15, [9, 10], { superset: 'B5' }),
 
   f('C1', 'upperC', 'Chest press', 'chest-press-machine', 3, 8, 12, [8, 9]),
   f('C2', 'upperC', 'Pull-up', 'assisted-pull-up', 3, 6, 10, [8, 9]),
   f('C3', 'upperC', 'Side delts', 'db-lateral-raise', 3, 12, 20, [9, 10], { alternates: ['machine-lateral-raise'] }),
-  f('C4a', 'upperC', 'Biceps, extra', 'cable-curl', 3, 10, 15, [9, 10], { superset: 'C4' }),
-  r('C4b', 'upperC', 'Triceps, extra', ['triceps-extension-machine', 'rope-pushdown'], 3, 10, 15, [9, 10], { superset: 'C4' }),
+  f('C4a', 'upperC', 'Biceps, extra', 'hammer-curl', 3, 8, 12, [9, 10], { superset: 'C4' }),
+  f('C4b', 'upperC', 'Triceps, extra', 'two-hand-oh-db-ext', 3, 10, 15, [9, 10], { superset: 'C4' }),
 ];
 
 export const SLOT_BY_ID: Record<string, Slot> = Object.fromEntries(SLOTS.map((s) => [s.id, s]));

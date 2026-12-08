@@ -3,14 +3,21 @@ export const NOT_COUNTED: Record<string, string> = {
   'hevy:2026-11-09T17:40': 'another gym, crowded',
 };
 
+/** A set whose type was wrong in the text Hevy shares, matched by session, exercise, position and weight. */
+export interface SetFix { sessionId: string; exerciseId: string; setIndex: number; weightKg: number; type: 'warmup' | 'working'; why: string }
+export const SET_FIXES: SetFix[] = [
+  // the leg extension stack had extra weight on the first set by mistake; it stays in history but sets no target
+  { sessionId: 'hevy:2026-12-02T17:39', exerciseId: 'leg-extension', setIndex: 0, weightKg: 55.5, type: 'warmup', why: 'extra weight on the stack by mistake' },
+];
+
 /** Sessions at a gym other than the main one, by id. Set once, so a later change in History sticks. */
 export const GYMS: Record<string, string> = {
   'hevy:2026-11-22T18:00': 'Other gym',
   'hevy:2026-12-05T16:33': 'Other gym',
 };
 
-/** Exercise notes shipped with the app. Each becomes the exercise's note once, if it has none. */
-export const NOTES: { key: string; exerciseId: string; text: string }[] = [{
+/** Exercise notes shipped with the app. Each becomes the exercise's note once, if it has none (or still has the exact text it replaces). */
+export const NOTES: { key: string; exerciseId: string; text: string; replaces?: string }[] = [{
   key: 'left-elbow-2026-11',
   exerciseId: 'overhead-cable-triceps-ext',
   text: 'Left elbow hurt on 2 Nov (single-arm DB extension). Go light: about 15 kg, straight wrists, pain-free reps only. If it hurts during the set or the next day, do rope pushdowns that day instead.',
@@ -22,6 +29,19 @@ export const NOTES: { key: string; exerciseId: string; text: string }[] = [{
   key: 'two-hand-oh-2026-12',
   exerciseId: 'two-hand-oh-db-ext',
   text: 'New from 30 Nov. Two hands on one dumbbell, seated with back support. The single-arm version hurt the left elbow on 2 Nov, so start light (about 10–12.5 kg), lower slowly and keep every rep pain-free. If the elbow hurts, use the cable overhead extension that day.',
+}, {
+  key: 'two-hand-oh-2026-12b',
+  exerciseId: 'two-hand-oh-db-ext',
+  replaces: "New from 30 Nov. Two hands on one dumbbell, seated with back support. The single-arm version hurt the left elbow on 2 Nov, so start light (about 10–12.5 kg), lower slowly and keep every rep pain-free. If the elbow hurts, use the cable overhead extension that day.",
+  text: 'Two hands on one dumbbell, seated with back support. The single-arm version hurt the left elbow on 2 Nov, so start light (about 10–12.5 kg), lower slowly and keep every rep pain-free. If the elbow hurts, use the triceps extension machine that day. No cable triceps work in the plan.',
+}, {
+  key: 'spider-curl-2026-12',
+  exerciseId: 'spider-curl',
+  text: 'Friday biceps until the preacher machine at your main gym is ticked in Settings. Start around 7.5 kg (your incline curl weight) for 10 reps.',
+}, {
+  key: 'hammer-curl-2026-12',
+  exerciseId: 'hammer-curl',
+  text: 'Saturday biceps and forearms. First time: start around 10 kg (your standing curl weight) and pick a weight you can do about 10 reps with.',
 }];
 
 /** Week reviews shipped with the app, keyed by the week's Monday. Each becomes that week's remark if it has none. */

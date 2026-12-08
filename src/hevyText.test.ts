@@ -1,8 +1,12 @@
 import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseHevyText, pastedResult, replacedBy } from './hevyText.ts';
-import { dayOfSession } from './engine.ts';
+import { applySetFix } from './csv.ts';
+import { dayOfSession, targetFor } from './engine.ts';
+import { LIB } from './seed/library.ts';
+import { DEFAULT_EQUIP, SLOT_BY_ID } from './seed/program.ts';
 import { SEED_SESSIONS } from './seed/week1.ts';
+import { SET_FIXES } from './seed/weeks/reviews.ts';
 import type { Session } from './types.ts';
 
 // the text as copied from Hevy; the first workout's date was cut off
@@ -219,6 +223,25 @@ describe('replacing on paste', () => {
   it('keeps sessions edited here, and one with the same id', () => {
     expect(replacedBy([{ ...upperA, edited: true }], pasted)).toEqual([]);
     expect(replacedBy([{ ...upperA, id: pasted[0].id }], pasted)).toEqual([]);
+  });
+});
+
+describe('set fixes', () => {
+  const text = fs.readFileSync(new URL('./seed/weeks/2026-11-30.txt', import.meta.url), 'utf8');
+  const lower = () => pastedResult(parseHevyText(text, NOW), '2026-10-26').sessions.find((s) => s.id === 'hevy:2026-12-02T17:39')!;
+  const fix = SET_FIXES[0];
+  it("marks the leg extension's accidental first set as a warm-up, so the target starts from 45.5 kg", () => {
+    const before = lower();
+    const fixed = applySetFix(before, fix);
+    expect(fixed.exercises.find((e) => e.exerciseId === 'leg-extension')!.sets.map((s) => s.type)).toEqual(['warmup', 'working', 'working']);
+    const ex = (s: Session) => targetFor(LIB['leg-extension'], SLOT_BY_ID['L3b'], [s], DEFAULT_EQUIP);
+    expect([ex(before).weightKg, ex(fixed).weightKg, ex(fixed).repGoals]).toEqual([55.5, 45.5, [14, 14, 14]]);
+  });
+  it('changes nothing when the set is not the one described, or is already right', () => {
+    const s = lower();
+    expect(applySetFix(s, { ...fix, weightKg: 50 })).toBe(s);
+    const fixed = applySetFix(s, fix);
+    expect(applySetFix(fixed, fix)).toBe(fixed);
   });
 });
 
