@@ -3,9 +3,10 @@ import { useData } from '../store.tsx';
 import { getEx } from '../db.ts';
 import { DAYS, DAY_INFO, PLAN_FROM, SLOTS } from '../seed/program.ts';
 import { fmtDate, fmtDay, fmtNum, fmtSets, mmss } from '../util.ts';
-import { atGym, dayOfSession, doseFor, entriesFor, fixedExercise, finished, navigableWeeks, offPlanEntries, onSlotDay, gymOf, perGym, reviewExercise, sessionName, targetFor, variantForWeek, weekNumber, weekRange, workingSets } from '../engine.ts';
+import { atGym, dayOfSession, doseFor, entriesFor, fixedExercise, finished, navigableWeeks, offPlanEntries, onSlotDay, gymOf, perGym, reviewExercise, sessionName, targetFor, variantForWeek, weekNumber, weekRange, workingSets, parseDate } from '../engine.ts';
 import { LETTERS, plannedVariant, rotatingSlots } from '../rotation.ts';
 import type { Exercise, Session, Slot } from '../types.ts';
+import { COACH, type CoachTarget } from '../seed/coach.ts';
 
 const CALENDAR_WEEKS = 8;
 
@@ -165,7 +166,7 @@ function ExerciseRow({ slot, exerciseId, week }: { slot: Slot; exerciseId: strin
 }
 
 /** Suggested and previous for an exercise, from the sessions given (one gym's, for machines and cables). */
-function Progress({ ex, slot, sessions, gym }: { ex: Exercise; slot: Slot; sessions: Session[]; gym?: string }) {
+function Progress({ ex, slot, sessions, gym, coach }: { ex: Exercise; slot: Slot; sessions: Session[]; gym?: string; coach?: CoachTarget }) {
   const { settings } = useData();
   const t = targetFor(ex, slot, sessions, settings.equip);
   // Previous shows the sessions the suggestion is built from; off-plan work appears on its own line
@@ -177,10 +178,17 @@ function Progress({ ex, slot, sessions, gym }: { ex: Exercise; slot: Slot; sessi
   return (
     <>
       {gym && <div className="small gymhead">At {gym}</div>}
-      <div className="kv">
-        <span className="muted">Suggested</span>
-        <div>{t.weightKg != null ? <><b>{load} × {t.repGoals.join('/')}</b><div className="muted small">{t.reason}</div></> : t.reason}</div>
-      </div>
+      {coach ? (
+        <div className="kv">
+          <span className="muted">This week</span>
+          <div><b>{fmtNum(coach.weightKg)} kg × {coach.reps.join('/')}</b><div className="muted small">{coach.why}</div></div>
+        </div>
+      ) : (
+        <div className="kv">
+          <span className="muted">Suggested</span>
+          <div>{t.weightKg != null ? <><b>{load} × {t.repGoals.join('/')}</b><div className="muted small">{t.reason}</div></> : t.reason}</div>
+        </div>
+      )}
       <div className="kv">
         <span className="muted">Previous</span>
         <div>
@@ -198,6 +206,7 @@ function ExerciseInfo({ slot, exerciseId, week }: { slot: Slot; exerciseId: stri
   const ex = getEx(exerciseId);
   const past = week < weekNumber(new Date(), settings.blockStart);
   const before = sessions.filter((s) => s.weekNumber < week);
+  const coach = COACH.find((c) => weekNumber(parseDate(c.from), settings.blockStart) === week)?.targets[exerciseId];
   const latest = entriesFor(exerciseId, before)[0];
   const thisWeek = entriesFor(exerciseId, sessions.filter((s) => s.weekNumber === week && onSlotDay(s, slot)))[0];
   const note = notes.find((n) => n.exerciseId === exerciseId)?.text;
@@ -217,7 +226,7 @@ function ExerciseInfo({ slot, exerciseId, week }: { slot: Slot; exerciseId: stri
         {ex.perSide && ' · per side'}{ex.id === 'assisted-pull-up' && ' · weight = assistance'}
       </div>
       {(!past || latest) && gyms.map((g) => (
-        <Progress key={g} ex={ex} slot={slot} sessions={atGym(ex, before, g)} gym={gyms.length > 1 ? gymName(g) : undefined} />
+        <Progress key={g} ex={ex} slot={slot} sessions={atGym(ex, before, g)} gym={gyms.length > 1 ? gymName(g) : undefined} coach={g ? undefined : coach} />
       ))}
       {(thisWeek || past) && <div className="kv"><span className="muted">Logged</span><div>{thisWeek ? `${fmtDate(thisWeek.session.startedAt)} · ${fmtSets(thisWeek.entry.sets)}` : <span className="muted">Not logged</span>}</div></div>}
       {note && <div className="kv"><span className="muted">My note</span><div>{note}</div></div>}

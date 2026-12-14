@@ -5,7 +5,7 @@ import { DEFAULT_BLOCK_START, DEFAULT_EQUIP } from './seed/program.ts';
 import { SEED_LEGACY, SEED_NOTES, SEED_REMARKS, SEED_SESSIONS } from './seed/week1.ts';
 import { applySetFix, normalizeSessions, planImport, type HevyResult, type ImportPlan } from './csv.ts';
 import { parseHevyText, pastedResult, replacedBy } from './hevyText.ts';
-import { GYMS, NOTES, NOT_COUNTED, REVIEWS, SET_FIXES } from './seed/weeks/reviews.ts';
+import { FOUND, GYMS, NOTES, NOT_COUNTED, REVIEWS, SET_FIXES } from './seed/weeks/reviews.ts';
 import { mondayOf, parseDate, weekNumber } from './engine.ts';
 
 export interface LegacyRow { id: string; name: string; type: 'compound' | 'isolation' }
@@ -129,7 +129,8 @@ async function addBundled() {
   const reviews = REVIEWS.filter((r) => !done.has(`review:${r.from}`));
   const notes = NOTES.filter((n) => !done.has(`note:${n.key}`));
   const gyms = Object.entries(GYMS).filter(([id]) => !done.has(`gym:${id}`));
-  if (!fresh.length && !reviews.length && !notes.length && !gyms.length) return;
+  const found = FOUND.filter((f) => !done.has(`found:${f}`));
+  if (!fresh.length && !reviews.length && !notes.length && !gyms.length && !found.length) return;
   await db.transaction('rw', [db.sessions, db.legacy, db.weekRemarks, db.exerciseNotes, db.kv], async () => {
     const day = (s: Session) => new Date(s.startedAt).toDateString();
     const have = new Set((await db.sessions.toArray()).map(day));
@@ -149,7 +150,11 @@ async function addBundled() {
       const s = await db.sessions.get(id);
       if (s && !s.gym) await db.sessions.put({ ...s, gym });
     }
-    await db.kv.put({ key: 'bundled', value: [...done, ...fresh.map((s) => s.id), ...reviews.map((r) => `review:${r.from}`), ...notes.map((n) => `note:${n.key}`), ...gyms.map(([id]) => `gym:${id}`)] });
+    if (found.length) {
+      const s = await getSettings();
+      await saveSettings({ ...s, equip: { ...s.equip, found: [...new Set([...s.equip.found, ...found])] } });
+    }
+    await db.kv.put({ key: 'bundled', value: [...done, ...fresh.map((s) => s.id), ...reviews.map((r) => `review:${r.from}`), ...notes.map((n) => `note:${n.key}`), ...gyms.map(([id]) => `gym:${id}`), ...found.map((f) => `found:${f}`)] });
   });
 }
 

@@ -57,7 +57,7 @@ export const gymOf = (s: Session) => s.gym ?? ''; // '' is the main gym
 export const atGym = (ex: Exercise, sessions: Session[], gym: string) => (perGym(ex) ? sessions.filter((s) => gymOf(s) === gym) : sessions);
 
 function stepOf(ex: Exercise, eq: Equip) {
-  return ex.loadType === 'cable' ? eq.cableStep : eq.barStep;
+  return ex.step ?? (ex.loadType === 'cable' ? eq.cableStep : eq.barStep);
 }
 /** w moved one increment towards "harder" (or easier when dir = -1). */
 export function stepLoad(w: number, ex: Exercise, eq: Equip, dir: 1 | -1 = 1) {

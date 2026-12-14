@@ -14,7 +14,11 @@ export const SET_FIXES: SetFix[] = [
 export const GYMS: Record<string, string> = {
   'hevy:2026-11-22T18:00': 'Other gym',
   'hevy:2026-12-05T16:33': 'Other gym',
+  'hevy:2026-12-07T19:00': 'Other gym',
 };
+
+/** Optional kit seen in a main-gym session, ticked once; unticking it in Settings sticks. */
+export const FOUND = ['preacher curl machine'];
 
 /** Exercise notes shipped with the app. Each becomes the exercise's note once, if it has none (or still has the exact text it replaces). */
 export const NOTES: { key: string; exerciseId: string; text: string; replaces?: string }[] = [{
@@ -46,6 +50,15 @@ export const NOTES: { key: string; exerciseId: string; text: string; replaces?: 
 
 /** Week reviews shipped with the app, keyed by the week's Monday. Each becomes that week's remark if it has none. */
 export const REVIEWS: { from: string; text: string }[] = [{
+  from: '2026-12-07',
+  text: `Your best week so far. Bench 55 × 10/10/8 (was 7/7/7). RDL 57.5 × 10. Leg press 108 × 13. Leg curl 49 × 13 and leg extension 45.5 × 15 on every set. DB row 17.5 × 10 (was 15). Rope pushdown 30 × 15. Monday 7 Dec was at another gym.
+
+Watch:
+- Incline press fell to 6/6/6 after the overhead press, so it now goes first on Friday.
+- Lower took 92 min. Superset calf raises with the leg press, and time rests: 2–3 min heavy, 60–90 s elsewhere.
+- You do 3 sets where the plan says 4 on the curls and the pulldown; the 4th is what still needs doing.
+- Warm-up sets (rope 17.5, preacher 20) are fine, but then keep one working weight.`,
+}, {
   from: '2026-11-30',
   text: `First week on the new program. Bench 55 × 7 on every set. RDL up to 57.5 × 8 on every set. Leg press 103 × 11 and seated leg curl 49 × 11, both straight sets. Reverse fly 18 × 15 on every set (was 10). Lateral raise machine 41 × 13/16/16. Saturday 5 Dec was at another gym: incline DB 22.5 × 8/9/9 then 20 × 6, OHP 35 × 7/8/7, DB row 15 × 12 on every set, pec deck 35/40/40 × 12. Machine and cable weights from that gym are tracked separately.
 

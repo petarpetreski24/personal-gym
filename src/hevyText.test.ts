@@ -2,9 +2,10 @@ import fs from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseHevyText, pastedResult, replacedBy } from './hevyText.ts';
 import { applySetFix } from './csv.ts';
-import { dayOfSession, targetFor } from './engine.ts';
+import { dayOfSession, doseFor, fixedExercise, parseDate, pickVariant, targetFor, weekNumber } from './engine.ts';
 import { LIB } from './seed/library.ts';
-import { DEFAULT_EQUIP, SLOT_BY_ID } from './seed/program.ts';
+import { DEFAULT_EQUIP, SLOTS, SLOT_BY_ID } from './seed/program.ts';
+import { COACH } from './seed/coach.ts';
 import { SEED_SESSIONS } from './seed/week1.ts';
 import { SET_FIXES } from './seed/weeks/reviews.ts';
 import type { Session } from './types.ts';
@@ -196,8 +197,8 @@ describe('week 2 text', () => {
     expect(week2.flatMap((w) => w.legacy)).toEqual([]);
   });
   it('counts a lighter extra set on a compound as a warm-up, but not on an isolation', () => {
-    // the guess follows today's plan: incline press now has four sets, so 15 × 10 before three 20s is a working set
-    expect(week2.map((w) => w.warmups)).toEqual([['Lat Pulldown (Cable) 25×12'], ['Leg Press Horizontal (Machine) 65×12'], []]);
+    // the guess follows today's plan: with three incline sets planned, 15 × 10 before three 20s is a warm-up
+    expect(week2.map((w) => w.warmups)).toEqual([['Lat Pulldown (Cable) 25×12'], ['Leg Press Horizontal (Machine) 65×12'], ['Incline Bench Press (Dumbbell) 15×10']]);
     expect(ex(1, 'leg-press-calf-press').sets.map((s) => s.type)).toEqual(['working', 'working']);
   });
 });
@@ -257,5 +258,28 @@ describe('week 6 text', () => {
     expect(ext.sets.map((s) => s.type)).toEqual(['working', 'working', 'working']);
     expect(ext.note).toBe('The first rep had additional weight i didnt see');
     expect(week6.map((w) => w.warmups)).toEqual([[], [], []]);
+  });
+});
+
+describe('week 7 text', () => {
+  const week7 = parseHevyText(fs.readFileSync(new URL('./seed/weeks/2026-12-07.txt', import.meta.url), 'utf8'), NOW);
+  it('reads all three workouts and matches Hevy\'s volume', () => {
+    expect(week7.map((w) => w.start)).toEqual(['2026-12-07T19:00', '2026-12-09T17:17', '2026-12-11T17:33']);
+    expect(week7.flatMap((w) => w.warnings)).toEqual([]);
+    expect(week7.flatMap((w) => w.legacy)).toEqual([]);
+  });
+});
+
+describe('coached week', () => {
+  it('gives each exercise as many sets as its slot, for exercises the plan has that week', () => {
+    for (const { from, targets } of COACH) {
+      const week = weekNumber(parseDate(from), '2026-10-26');
+      const equip = { ...DEFAULT_EQUIP, found: ['preacher curl machine'] };
+      const planned = new Map(SLOTS.map((slot) => {
+        const id = slot.exerciseId ? fixedExercise(slot, equip, (i) => LIB[i]) : pickVariant(slot, week, equip, (i) => LIB[i]).exerciseId;
+        return [id, doseFor(slot, id).sets];
+      }));
+      for (const [id, t] of Object.entries(targets)) expect([id, t.reps.length]).toEqual([id, planned.get(id)]);
+    }
   });
 });

@@ -39,6 +39,8 @@ function r(id: string, dayId: Slot['dayId'], label: string, v: V, sets: number, 
  *   Cable curls are out. Upper C adds hammer curls.
  * - Chest fly: pec deck only.
  * - Lat pulldown and incline press get a 4th set, so back and chest reach about 10 hard sets a week without Upper C.
+ * Since week 8: incline press opens Upper B (after the overhead press it dropped about three reps a set) and has
+ * three sets; calves are supersetted with the leg press to shorten the lower day.
  * Alternates count for the slot when done instead, and each keeps its own progress.
  */
 export const SLOTS: Slot[] = [
@@ -50,15 +52,15 @@ export const SLOTS: Slot[] = [
   f('A5', 'upperA', 'Biceps', 'ez-bar-curl', 4, 8, 12, [9, 10]),
 
   f('L1', 'lower', 'Hip hinge', 'rdl-barbell', 3, 6, 10, [7, 8], { lowerBody: true }),
-  f('L2', 'lower', 'Leg press', 'leg-press-horizontal', 3, 8, 12, [8, 9], { lowerBody: true }),
+  f('L2', 'lower', 'Leg press', 'leg-press-horizontal', 3, 8, 12, [8, 9], { superset: 'L2', lowerBody: true }),
+  f('L4', 'lower', 'Calves', 'standing-calf-raise', 3, 10, 15, [9, 10], { superset: 'L2', lowerBody: true, alternates: ['leg-press-calf-press'] }),
   r('L3', 'lower', 'Hamstring curl', ['seated-leg-curl', 'nordic-curl'], 3, 8, 12, [8, 9], { superset: 'L3', lowerBody: true, doses: { 'nordic-curl': { sets: 2, repMin: 3, repMax: 6 } } }),
   f('L3b', 'lower', 'Quads (extension)', 'leg-extension', 3, 10, 15, [9, 10], { superset: 'L3', lowerBody: true }),
-  f('L4', 'lower', 'Calves', 'standing-calf-raise', 3, 10, 15, [9, 10], { lowerBody: true, alternates: ['leg-press-calf-press'] }),
   f('L5a', 'lower', 'Side delts (machine)', 'machine-lateral-raise', 3, 12, 20, [9, 10], { superset: 'L5', alternates: ['db-lateral-raise'] }),
   f('L5b', 'lower', 'Rear delts', 'reverse-pec-deck', 3, 12, 20, [9, 10], { superset: 'L5', alternates: ['rope-face-pull'] }),
 
+  f('B2', 'upperB', 'Incline press', 'incline-db-press', 3, 8, 12, [8, 9]),
   f('B1', 'upperB', 'Vertical press', 'overhead-press-barbell', 3, 6, 10, [8, 9]),
-  f('B2', 'upperB', 'Incline press', 'incline-db-press', 4, 8, 12, [8, 9]),
   f('B3', 'upperB', 'Supported row', 'one-arm-db-row', 3, 8, 12, [8, 9]),
   f('B4', 'upperB', 'Chest fly', 'pec-deck', 3, 10, 15, [9, 10]),
   f('B5a', 'upperB', 'Biceps', 'preacher-curl', 4, 8, 12, [9, 10], { superset: 'B5', alternates: ['spider-curl'] }),

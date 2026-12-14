@@ -17,6 +17,7 @@ export interface Exercise {
   mistakes?: string[];
   equipment?: string; // usable unless marked unavailable
   needs?: string; // optional kit: not usable until marked as found
+  step?: number; // kg between pins on this machine, when it isn't the default increment
   legacy?: boolean;
 }
 
